@@ -1,9 +1,7 @@
 """
 Quick, interactive moisture check for Specim IQ captures.
 
-    python tests/test_moisture_index/moisture_viewer.py            # list captures in raw_data/
-    python tests/test_moisture_index/moisture_viewer.py 082        # open the viewer for capture 082
-    python tests/test_moisture_index/moisture_viewer.py 082 --save # only save the overview figure
+Set FILENAME below to the capture folder in raw_data/ (e.g. "082") and run the file.
 
 Idea
 ----
@@ -30,7 +28,6 @@ Mouse / keys in the viewer
 """
 from __future__ import annotations
 
-import argparse
 import csv
 import re
 import sys
@@ -38,6 +35,10 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
+
+# =========================================================================== #
+FILENAME = "081"        # capture folder in raw_data/ -> change to "082", "083", ...
+# =========================================================================== #
 
 TEST_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TEST_DIR.parent.parent
@@ -330,18 +331,12 @@ def list_captures():
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("capture", nargs="?", help="capture id in raw_data/, e.g. 082")
-    ap.add_argument("--save", action="store_true", help="save overview figure without opening a window")
-    args = ap.parse_args()
-
-    if not args.capture:
+    if not (RAW_DIR / FILENAME / "capture").is_dir():
+        print(f"Capture '{FILENAME}' not found in {RAW_DIR}")
         list_captures()
-        sys.exit(0)
-    if args.save:
-        matplotlib.use("Agg")
+        sys.exit(1)
 
-    refl, radiance, wl, info = load_capture(args.capture)
+    refl, radiance, wl, info = load_capture(FILENAME)
     print(f"Capture {info['id']}: {refl.shape}, {wl[0]:.0f}-{wl[-1]:.0f} nm, tint {info['tint']:g} ms, "
           f"reflectance from {info['source']}")
     if info["factory_white"]:
@@ -349,10 +344,7 @@ def main():
               "Drag over a white object in the scene and press 'w' to use it instead.")
 
     v = MoistureViewer(refl, radiance, wl, info)
-    if args.save:
-        v.save()
-    else:
-        v.plt.show()
+    v.plt.show()
 
 
 if __name__ == "__main__":
