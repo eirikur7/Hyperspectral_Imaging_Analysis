@@ -2,8 +2,13 @@
 # Keep the folders themselves (via .gitkeep) so the layout exists after cloning.
 raw_data/*
 !raw_data/.gitkeep
+
+# Results of the main program
 results_data/*
 !results_data/.gitkeep
+
+# Results of individual tests: tests/test_<name>/results/
+tests/*/results/
 
 # Images anywhere
 *.png

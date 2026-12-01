@@ -3,7 +3,7 @@ import spectral as spy
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-RAW = Path(__file__).resolve().parent.parent / "raw_data" / "081"
+RAW = Path(__file__).resolve().parents[2] / "raw_data" / "081"
 
 img = spy.open_image(str(RAW / "results" / "REFLECTANCE_081.hdr"))   # or capture/081.hdr for raw
 cube = img.load()                                       # numpy array (rows, cols, bands)

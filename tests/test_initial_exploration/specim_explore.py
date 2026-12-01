@@ -2,8 +2,8 @@
 Explore a Specim IQ hyperspectral capture.
 
 Usage (from anywhere; paths are resolved from the repo root):
-    python test/specim_explore.py 081                # figures -> results_data/081_analysis/
-    python test/specim_explore.py 081 --interactive  # also open a click-a-pixel spectrum viewer
+    python tests/test_initial_exploration/specim_explore.py 081                # figures -> <this test>/results/081_analysis/
+    python tests/test_initial_exploration/specim_explore.py 081 --interactive  # also open a click-a-pixel spectrum viewer
 
 Captures are read from raw_data/<id>/ (the folder exactly as copied off the camera).
 
@@ -36,9 +36,10 @@ import numpy as np
 # --------------------------------------------------------------------------- #
 # Loading
 # --------------------------------------------------------------------------- #
-REPO_ROOT = Path(__file__).resolve().parent.parent
+TEST_DIR = Path(__file__).resolve().parent          # tests/test_initial_exploration
+REPO_ROOT = TEST_DIR.parent.parent
 RAW_DIR = REPO_ROOT / "raw_data"
-RESULTS_DIR = REPO_ROOT / "results_data"
+RESULTS_DIR = TEST_DIR / "results"                 # tests never write to the main results_data/
 
 ENVI_DTYPES = {1: "u1", 2: "<i2", 3: "<i4", 4: "<f4", 5: "<f8", 12: "<u2"}
 
