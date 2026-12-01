@@ -1,0 +1,14 @@
+# Data: camera captures and generated results are large (100-300 MB per capture).
+# Keep the folders themselves (via .gitkeep) so the layout exists after cloning.
+raw_data/*
+!raw_data/.gitkeep
+results_data/*
+!results_data/.gitkeep
+
+# Images anywhere
+*.png
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
