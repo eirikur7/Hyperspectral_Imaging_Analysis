@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 from matplotlib.widgets import Slider, Button, TextBox, RadioButtons
 from matplotlib.patches import Rectangle
 
-ID   = '087'   # image number: the only thing to change between captures
+ID   = '111'   # image number: the only thing to change between captures
 # Paths resolve from the repo root, so the script runs from any working directory
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 root = os.path.join(REPO_ROOT, 'raw_data', ID) + '/'
