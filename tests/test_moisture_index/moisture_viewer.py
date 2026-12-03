@@ -37,7 +37,7 @@ import matplotlib
 import numpy as np
 
 # =========================================================================== #
-FILENAME = "086"        # capture folder in raw_data/ -> change to "082", "083", ...
+FILENAME = "097"        # capture folder in raw_data/ -> change to "082", "083", ...
 # =========================================================================== #
 
 TEST_DIR = Path(__file__).resolve().parent
