@@ -48,14 +48,15 @@ class LiveWindow:
         self.readout.set_text("")
         plt.pause(0.01)
 
-    def start_image(self, image, lines, true_moisture):
+    def start_image(self, image, lines, true_moisture, series=None):
         """Draw the picture and empty plots for a new image. lines = output of hsi_lines.circle_lines."""
         self.columns = lines["columns"]
         self.wavelengths = lines["wavelengths"]
         self.moisture_so_far = []
         self.wet_so_far = []
         true_text = f"{true_moisture:.1f} %" if true_moisture is not None else "unknown"
-        self.title.set_text(f"Image {image}    true moisture: {true_text}")
+        series_text = f"    {series}" if series else ""
+        self.title.set_text(f"Image {image}{series_text}    true moisture: {true_text}")
 
         # Picture with the circle, an empty moisture map (filled in line by line) and the scan line
         axes = self.picture_axes
