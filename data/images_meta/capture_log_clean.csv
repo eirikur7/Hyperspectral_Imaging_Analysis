@@ -1,17 +1,25 @@
 image,series,step,shot,capture_time,minutes_since_series_start,tint_ms,weight_g,weight_source,water_added_g,cum_water_g,net_mass_g,water_g,moisture_wb_pct,moisture_added_pct,usable,xlsx_row,notes
-091,,,,2026-12-02T13:30:17+00:00,,14,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-092,,,,2026-12-02T13:36:59+00:00,,149,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-093,,,,2026-12-02T13:41:46+00:00,,76,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-094,,,,2026-12-02T13:45:40+00:00,,34,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-095,,,,2026-12-02T13:47:43+00:00,,1,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-096,,,,2026-12-02T13:50:25+00:00,,8,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-097,,,,2026-12-02T13:51:50+00:00,,2,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
-098,,,,2026-12-02T14:17:22+00:00,,2,,none,0.000,,,,,,True,,"exposure test before the series, not in log"
+000,,,,,,300,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+080,,,,,,157,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+081,,,,,,248,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+083,,,,,,6,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+085,,,,,,6,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+086,,,,,,6,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+087,,,,,,5,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+088,,,,,,74,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+091,,,,,,14,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+092,,,,,,149,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+093,,,,,,76,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+094,,,,,,34,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+095,,,,,,1,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+096,,,,,,8,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+097,,,,,,2,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
+098,,,,,,2,,,,,,,,,False,,"earlier test capture, not part of the moisture series (added to the log later)"
 099,D1,0,1,2026-12-02T15:17:39+00:00,0.0,2,8.867,measured,0.000,0.000,5.140,0.308,6.00,0.00,True,2,
 100,D1,0,2,2026-12-02T15:19:40+00:00,2.0,13,8.867,not re-weighed,0.000,0.000,5.140,0.308,6.00,0.00,True,3,
 101,D1,0,3,2026-12-02T15:20:59+00:00,3.3,23,8.867,not re-weighed,0.000,0.000,5.140,0.308,6.00,0.00,True,4,
 102,D1,0,4,2026-12-02T15:22:36+00:00,5.0,37,8.867,not re-weighed,0.000,0.000,5.140,0.308,6.00,0.00,True,5,
-103,D1,0,5,2026-12-02T15:25:38+00:00,8.0,46,8.867,not re-weighed,0.000,0.000,5.140,0.308,6.00,0.00,True,6,"logged tint 47 ms, header says 46 ms"
+103,D1,0,5,2026-12-02T15:25:38+00:00,8.0,46,8.867,not re-weighed,0.000,0.000,5.140,0.308,6.00,0.00,True,6,
 104,D1,1,1,2026-12-02T15:32:08+00:00,14.5,4,9.540,measured,0.745,0.745,5.813,0.981,16.88,11.58,True,7,
 105,D1,1,2,2026-12-02T15:34:11+00:00,16.5,13,9.540,not re-weighed,0.000,0.745,5.813,0.981,16.88,11.58,True,8,
 106,D1,1,3,2026-12-02T15:35:46+00:00,18.1,28,9.540,not re-weighed,0.000,0.745,5.813,0.981,16.88,11.58,True,9,
@@ -50,7 +58,7 @@ image,series,step,shot,capture_time,minutes_since_series_start,tint_ms,weight_g,
 139,D1,11,3,2026-12-02T17:25:04+00:00,127.4,57,17.901,measured,0.000,11.455,14.174,9.342,65.91,63.74,True,42,
 140,L1,0,1,2026-12-02T17:37:09+00:00,0.0,2,8.724,measured,0.000,0.000,4.980,0.299,6.00,0.00,True,43,
 141,L1,0,2,2026-12-02T17:39:53+00:00,2.7,25,8.705,measured,0.000,0.000,4.961,0.280,5.64,-0.38,True,44,
-142,L1,0,3,2026-12-02T17:42:09+00:00,5.0,46,8.681,measured,0.000,0.000,4.937,0.256,5.18,-0.87,True,45,"logged tint 47 ms, header says 46 ms"
+142,L1,0,3,2026-12-02T17:42:09+00:00,5.0,46,8.681,measured,0.000,0.000,4.937,0.256,5.18,-0.87,True,45,
 143,L1,1,1,2026-12-02T17:48:50+00:00,11.7,7,9.237,measured,0.583,0.583,5.493,0.812,14.78,9.34,True,46,
 144,L1,1,2,2026-12-02T17:50:32+00:00,13.4,26,9.212,measured,0.000,0.583,5.468,0.787,14.39,8.92,True,47,
 145,L1,1,3,2026-12-02T17:52:37+00:00,15.5,57,9.176,measured,0.000,0.583,5.432,0.751,13.82,8.32,True,48,
@@ -72,7 +80,7 @@ image,series,step,shot,capture_time,minutes_since_series_start,tint_ms,weight_g,
 161,L1,7,1,2026-12-02T18:48:41+00:00,71.5,5,13.100,measured,1.410,5.567,9.356,4.675,49.97,46.77,True,64,
 162,L1,7,2,2026-12-02T18:50:18+00:00,73.2,27,13.078,measured,0.000,5.567,9.334,4.653,49.85,46.65,True,65,
 163,L1,7,3,2026-12-02T18:52:56+00:00,75.8,54,13.009,measured,0.000,5.567,9.265,4.584,49.47,46.25,True,66,
-164,L1,8,1,2026-12-02T18:58:42+00:00,81.5,4,14.362,measured,1.486,7.053,10.618,5.937,55.91,53.10,True,67,"logged tint 5 ms, header says 4 ms"
+164,L1,8,1,2026-12-02T18:58:42+00:00,81.5,4,14.362,measured,1.486,7.053,10.618,5.937,55.91,53.10,True,67,
 165,L1,8,2,2026-12-02T19:01:11+00:00,84.0,24,14.321,measured,0.000,7.053,10.577,5.896,55.74,52.92,True,68,
 166,L1,8,3,2026-12-02T19:03:51+00:00,86.7,59,14.200,measured,0.000,7.053,10.456,5.775,55.23,52.37,True,69,
 167,L1,9,1,2026-12-02T19:11:59+00:00,94.8,11,15.586,measured,1.590,8.643,11.842,7.161,60.47,57.95,True,70,
@@ -88,8 +96,8 @@ image,series,step,shot,capture_time,minutes_since_series_start,tint_ms,weight_g,
 177,L1,12,1,2026-12-02T19:45:03+00:00,127.9,3,19.560,measured,1.728,13.848,15.816,11.135,70.40,68.51,True,79,
 178,L1,12,2,2026-12-02T19:47:17+00:00,130.1,28,19.509,measured,0.000,13.848,15.765,11.084,70.31,68.41,True,80,
 179,L1,12,3,2026-12-02T19:48:44+00:00,131.6,57,19.462,measured,0.000,13.848,15.718,11.037,70.22,68.32,True,81,
-180,L1,12,4,2026-12-02T19:50:58+00:00,133.8,10,19.398,interpolated,0.000,13.848,15.654,10.973,70.10,68.19,False,,"not in log; hand in frame, dish being lifted"
-181,L1,12,5,2026-12-02T19:52:59+00:00,135.8,15,19.341,interpolated,0.000,13.848,15.597,10.916,69.99,68.07,True,,not in log
+180,L1,12,4,2026-12-02T19:50:58+00:00,133.8,10,19.398,interpolated,0.000,13.848,15.654,10.973,70.10,68.19,False,,"Glass test"
+181,L1,12,5,2026-12-02T19:52:59+00:00,135.8,15,19.341,interpolated,0.000,13.848,15.597,10.916,69.99,68.07,False,,"Glass test"
 182,L1,13,1,2026-12-02T19:57:43+00:00,140.6,7,20.761,measured,1.555,15.403,17.017,12.336,72.49,70.74,True,82,water not logged; 1.555 g from final - start weight
-183,L1,13,2,2026-12-02T19:59:59+00:00,142.8,30,20.586,interpolated,0.000,15.403,16.842,12.161,72.21,70.43,True,,not in log
+183,L1,13,2,2026-12-02T19:59:59+00:00,142.8,30,20.586,interpolated,0.000,15.403,16.842,12.161,72.21,70.43,True,83,
 184,L1,13,3,2026-12-02T20:02:27+00:00,145.3,49,20.396,measured,0.000,15.403,16.652,11.971,71.89,70.09,True,84,

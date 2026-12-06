@@ -17,10 +17,9 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-RAW_DIR = REPO_ROOT / "raw_data"
-RESULTS_DIR = REPO_ROOT / "results_data"
-IMAGES_DIR = RESULTS_DIR / "images"            # results_data/images/<id>/rois.json
-LOG_CSV = REPO_ROOT / "lab" / "capture_log_clean.csv"
+RAW_DIR = REPO_ROOT / "data" / "images_raw"
+ROIS_JSON = REPO_ROOT / "data" / "rois.json"   # all ROIs in one file: {image id: rois}
+LOG_CSV = REPO_ROOT / "data" / "images_meta" / "capture_log_clean.csv"
 
 FULL_SCALE = 4095                              # 12-bit sensor: 4095 = saturated
 PLOT_RANGE_NM = (700, 1010)                    # wavelengths loaded and plotted
@@ -34,7 +33,7 @@ ENVI_DTYPES = {1: "u1", 2: "<i2", 3: "<i4", 4: "<f4", 5: "<f8", 12: "<u2"}
 # Finding images / log
 # --------------------------------------------------------------------------- #
 def list_images() -> list[str]:
-    """All capture ids in raw_data/ that have a cube."""
+    """All capture ids in data/images_raw/ that have a cube."""
     return sorted(p.name for p in RAW_DIR.iterdir()
                   if p.is_dir() and (p / "capture" / f"{p.name}.hdr").exists())
 
@@ -125,19 +124,34 @@ def capture_info(cid: str) -> dict:
 # --------------------------------------------------------------------------- #
 # ROIs
 # --------------------------------------------------------------------------- #
-def roi_path(cid: str) -> Path:
-    return IMAGES_DIR / cid / "rois.json"
+def _read_all_rois() -> dict:
+    return json.loads(ROIS_JSON.read_text()) if ROIS_JSON.exists() else {}
+
+
+def _write_all_rois(all_rois: dict):
+    ROIS_JSON.write_text(json.dumps(dict(sorted(all_rois.items())), indent=2))
+
+
+def has_rois(cid: str) -> bool:
+    return cid in _read_all_rois()
 
 
 def load_rois(cid: str) -> dict | None:
-    p = roi_path(cid)
-    return json.loads(p.read_text()) if p.exists() else None
+    return _read_all_rois().get(cid)
+
+
+def delete_rois(cid: str) -> bool:
+    """Remove the ROIs of one image. Returns True if there were any."""
+    all_rois = _read_all_rois()
+    if cid not in all_rois:
+        return False
+    del all_rois[cid]
+    _write_all_rois(all_rois)
+    return True
 
 
 def save_rois(cid: str, box, circle, copied_from=None):
     """box = (row0, row1, col0, col1); circle = (row, col, radius). Pixel coords, displayed orientation."""
-    p = roi_path(cid)
-    p.parent.mkdir(parents=True, exist_ok=True)
     d = {
         "image": cid,
         "white_box": {"row0": int(box[0]), "row1": int(box[1]), "col0": int(box[2]), "col1": int(box[3])},
@@ -147,7 +161,9 @@ def save_rois(cid: str, box, circle, copied_from=None):
     }
     if copied_from:
         d["copied_from"] = copied_from
-    p.write_text(json.dumps(d, indent=2))
+    all_rois = _read_all_rois()
+    all_rois[cid] = d
+    _write_all_rois(all_rois)
 
 
 def roi_tuples(rois: dict):

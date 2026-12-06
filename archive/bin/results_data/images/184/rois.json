@@ -1,0 +1,16 @@
+{
+  "image": "184",
+  "white_box": {
+    "row0": 2,
+    "row1": 122,
+    "col0": 99,
+    "col1": 321
+  },
+  "material_circle": {
+    "row": 245,
+    "col": 255,
+    "radius": 59
+  },
+  "coords": "pixels, displayed orientation (cube rotated 90 deg clockwise), row = down, col = right",
+  "saved": "2026-12-04T16:09:09"
+}

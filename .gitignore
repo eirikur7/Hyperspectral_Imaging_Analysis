@@ -1,14 +1,11 @@
-# Data: camera captures and generated results are large (100-300 MB per capture).
-# Keep the folders themselves (via .gitkeep) so the layout exists after cloning.
-raw_data/*
-!raw_data/.gitkeep
+# Raw camera captures are huge (100-300 MB each): keep them out of git
+data/images_raw/
 
-# Results of the main program
-results_data/*
-!results_data/.gitkeep
+# Claude notes (CLAUDE.md, report.md)
+other/
 
-# Results of individual tests: tests/test_<name>/results/
-tests/*/results/
+# Output of the scratch scripts in archive/testing/
+archive/testing/*/results/
 
 # Images anywhere
 *.png
@@ -17,3 +14,4 @@ tests/*/results/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.venv/

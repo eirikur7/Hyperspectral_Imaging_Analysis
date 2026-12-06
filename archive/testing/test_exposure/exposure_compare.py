@@ -59,7 +59,7 @@ import matplotlib
 import numpy as np
 
 # =========================================================================== #
-CAPTURES = [f"{i:03d}" for i in range(91, 98)]   # 091 ... 097 (capture folders in raw_data/)
+CAPTURES = [f"{i:03d}" for i in range(148, 149)]   # 091 ... 097 (capture folders in raw_data/)
 SAME_ROIS_FOR_ALL = True      # False = draw ROIs on every capture (if the scene moved)
 REPICK_ROIS = False           # True = ignore saved ROIs and draw new ones
 SAT_LIMIT_PCT = 0.1           # max % clipped pixels allowed in white / sample ROI
