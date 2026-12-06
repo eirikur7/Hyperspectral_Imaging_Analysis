@@ -1,7 +1,7 @@
 """
 Quick, interactive moisture check for Specim IQ captures.
 
-Set FILENAME below to the capture folder in raw_data/ (e.g. "082") and run the file.
+Set FILENAME below to the capture folder in data/images_raw/ (e.g. "082") and run the file.
 
 Idea
 ----
@@ -37,13 +37,13 @@ import matplotlib
 import numpy as np
 
 # =========================================================================== #
-FILENAME = "097"        # capture folder in raw_data/ -> change to "082", "083", ...
+FILENAME = "086"        # capture folder in data/images_raw/ -> change to "082", "083", ...
 # =========================================================================== #
 
 TEST_DIR = Path(__file__).resolve().parent
-REPO_ROOT = TEST_DIR.parent.parent
-RAW_DIR = REPO_ROOT / "raw_data"
-RESULTS_DIR = TEST_DIR / "results"          # tests never write to the main results_data/
+REPO_ROOT = TEST_DIR.parent.parent.parent
+RAW_DIR = REPO_ROOT / "data" / "images_raw"
+RESULTS_DIR = TEST_DIR / "results"
 
 BANDS_NM = {"R900": 900.0, "R940": 940.0, "R970": 970.0}
 HALF_WIDTH_NM = 10.0                         # average bands within +-10 nm (noise reduction)
@@ -326,7 +326,7 @@ class MoistureViewer:
 # --------------------------------------------------------------------------- #
 def list_captures():
     caps = sorted(p.name for p in RAW_DIR.iterdir() if (p / "capture").is_dir())
-    print("Captures in raw_data/:", ", ".join(caps) if caps else "(none)")
+    print("Captures in data/images_raw/:", ", ".join(caps) if caps else "(none)")
     return caps
 
 

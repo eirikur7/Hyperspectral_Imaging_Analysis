@@ -1,7 +1,7 @@
 """
 Best exposure per moisture step, for the whole hydration series.
 
-Reads lab/capture_log_clean.csv (make it with lab/clean_capture_log.py). Each
+Reads data/images_meta/capture_log_clean.csv. Each
 moisture step was shot at ~3 integration times; for every step this picks the
 best image with the same rule as exposure_compare.py:
 no clipping on the white panel or the sample within BAND_RANGE_NM (900+ nm),
@@ -39,7 +39,7 @@ ROI_FRACTION = 0.6             # sample box = this fraction of the dish diameter
 WHITE_MARGIN_PX = 12           # shrink the detected white panel by this much on every side
 # =========================================================================== #
 
-CLEAN_LOG = ec.REPO_ROOT / "lab" / "capture_log_clean.csv"
+CLEAN_LOG = ec.REPO_ROOT / "data" / "images_meta" / "capture_log_clean.csv"
 RESULTS_DIR = ec.RESULTS_DIR
 
 

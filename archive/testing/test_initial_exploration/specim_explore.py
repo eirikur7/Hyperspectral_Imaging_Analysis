@@ -5,7 +5,7 @@ Usage (from anywhere; paths are resolved from the repo root):
     python tests/test_initial_exploration/specim_explore.py 081                # figures -> <this test>/results/081_analysis/
     python tests/test_initial_exploration/specim_explore.py 081 --interactive  # also open a click-a-pixel spectrum viewer
 
-Captures are read from raw_data/<id>/ (the folder exactly as copied off the camera).
+Captures are read from data/images_raw/<id>/ (the folder exactly as copied off the camera).
 
 What the Specim IQ records
 --------------------------
@@ -36,10 +36,10 @@ import numpy as np
 # --------------------------------------------------------------------------- #
 # Loading
 # --------------------------------------------------------------------------- #
-TEST_DIR = Path(__file__).resolve().parent          # tests/test_initial_exploration
-REPO_ROOT = TEST_DIR.parent.parent
-RAW_DIR = REPO_ROOT / "raw_data"
-RESULTS_DIR = TEST_DIR / "results"                 # tests never write to the main results_data/
+TEST_DIR = Path(__file__).resolve().parent          # archive/testing/test_initial_exploration
+REPO_ROOT = TEST_DIR.parent.parent.parent
+RAW_DIR = REPO_ROOT / "data" / "images_raw"
+RESULTS_DIR = TEST_DIR / "results"
 
 ENVI_DTYPES = {1: "u1", 2: "<i2", 3: "<i4", 4: "<f4", 5: "<f8", 12: "<u2"}
 
@@ -353,7 +353,7 @@ def interactive(radiance, refl, wl):
 # --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("capture", nargs="?", default="081", help="capture id in raw_data/, e.g. 081")
+    ap.add_argument("capture", nargs="?", default="081", help="capture id in data/images_raw/, e.g. 081")
     ap.add_argument("--interactive", action="store_true")
     args = ap.parse_args()
 

@@ -8,8 +8,8 @@ LINES_PER_S = 50   # replay speed: 512 lines take about 10 s
 
 ID   = '088'   # image number: the only thing to change between captures
 # Paths resolve from the repo root, so the script runs from any working directory
-REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-root = os.path.join(REPO_ROOT, 'raw_data', ID) + '/'
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+root = os.path.join(REPO_ROOT, 'data', 'images_raw', ID) + '/'
 base = root + 'capture/'
 img   = envi.open(base + f'{ID}.hdr', base + f'{ID}.raw')
 raw   = img.load().astype(np.float32)

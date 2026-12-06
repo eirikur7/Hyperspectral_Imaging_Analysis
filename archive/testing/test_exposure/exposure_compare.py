@@ -59,7 +59,7 @@ import matplotlib
 import numpy as np
 
 # =========================================================================== #
-CAPTURES = [f"{i:03d}" for i in range(148, 149)]   # 091 ... 097 (capture folders in raw_data/)
+CAPTURES = [f"{i:03d}" for i in range(148, 149)]   # 091 ... 097 (capture folders in data/images_raw/)
 SAME_ROIS_FOR_ALL = True      # False = draw ROIs on every capture (if the scene moved)
 REPICK_ROIS = False           # True = ignore saved ROIs and draw new ones
 SAT_LIMIT_PCT = 0.1           # max % clipped pixels allowed in white / sample ROI
@@ -71,9 +71,9 @@ WATER_RANGE_NM = (900, 1000)  # also reported: the moisture bands (see test_mois
 # =========================================================================== #
 
 TEST_DIR = Path(__file__).resolve().parent
-REPO_ROOT = TEST_DIR.parent.parent
-RAW_DIR = REPO_ROOT / "raw_data"
-RESULTS_DIR = TEST_DIR / "results"          # tests never write to the main results_data/
+REPO_ROOT = TEST_DIR.parent.parent.parent
+RAW_DIR = REPO_ROOT / "data" / "images_raw"
+RESULTS_DIR = TEST_DIR / "results"
 ROI_FILE = RESULTS_DIR / "rois.json"
 
 FULL_SCALE = 4095                           # 12-bit sensor
