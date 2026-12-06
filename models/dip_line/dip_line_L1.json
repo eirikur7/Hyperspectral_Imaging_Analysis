@@ -1,0 +1,17 @@
+{
+  "model": "dip_line",
+  "version": "L1",
+  "slope": 1813.602202518861,
+  "intercept": -29.386176569554642,
+  "trained_on_series": [
+    "L1"
+  ],
+  "test_steps": {
+    "L1": [
+      1,
+      4,
+      9
+    ]
+  },
+  "trained_date": "2026-12-06"
+}
