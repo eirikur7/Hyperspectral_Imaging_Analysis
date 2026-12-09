@@ -1,8 +1,7 @@
 # Raw camera captures are huge (100-300 MB each): keep them out of git
 data/images_raw/
 
-other/claude.md
-other/report.md
+other/
 
 # Output of the scratch scripts in archive/testing/
 archive/testing/*/results/
