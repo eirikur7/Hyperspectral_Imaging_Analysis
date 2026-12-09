@@ -1,6 +1,6 @@
 {
   "model": "pls",
-  "version": "run",
+  "version": "train_D1_L1",
   "components": 3,
   "validation_rmse": {
     "1": 5.28,
