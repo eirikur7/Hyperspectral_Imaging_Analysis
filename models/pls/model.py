@@ -1,5 +1,5 @@
 """
-Model "pls": moisture from the dry-referenced dip spectrum, with 2-component PLS.
+Model "pls": moisture from the dry-referenced dip spectrum, with PLS (number of components chosen in train.py).
     x         = dip spectrum: -log10(R / R_dry) minus the straight line between 930 and 1000 nm,
                 at the 22 bands between them (933-997 nm; the two end bands are always 0)
     moisture  = y_mean + (x - x_mean) . weights          (x_mean, y_mean and weights come from train.py)
@@ -18,7 +18,7 @@ import numpy as np
 
 from models.dip_line.model import WET_THRESHOLD_PCT     # one wet/dry limit for all models
 
-COMPONENTS = 2          # fixed in advance: the 3rd component fitted noise in the first-run test
+COMPONENT_CHOICES = [1, 2, 3, 4, 5]     # train.py picks the one with the lowest error on the validation steps
 LINE_LEFT_NM = 930      # straight line between these two bands (same as parse_dry_reference_dips.ipynb)
 LINE_RIGHT_NM = 1000
 
@@ -40,7 +40,7 @@ def dip_spectrum(reflectance, dry_reflectance, wavelengths):
     return (absorbance - line)[..., inside], wavelengths[inside]
 
 
-def fit(X, y, components=COMPONENTS):
+def fit(X, y, components):
     """PLS1 regression (NIPALS). X and y are mean-centred, not scaled (all bands are in the same unit).
     Returns x_mean, y_mean and one weight per band."""
     x_mean, y_mean = X.mean(axis=0), y.mean()
