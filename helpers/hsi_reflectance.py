@@ -11,8 +11,10 @@ from helpers import hsi_loading, hsi_rois
 from helpers.hsi_loading import SENSOR_MAX_VALUE
 
 
-def circle_reflectance_pixels(image):
+def circle_reflectance_pixels(image, area_mask=None):
     """Reflectance of every pixel in the material circle.
+    area_mask: optional (rows, columns) True/False array to use other pixels instead of the circle
+    (e.g. the test areas in data/rois_test_areas.json). "circle" below then means those pixels.
 
     Returns a dict with:
       reflectance       (circle pixels, bands), saturated circle pixels are NaN
@@ -32,7 +34,7 @@ def circle_reflectance_pixels(image):
     # 2. Pick out the pixels inside the white box and the circle -> (pixels, bands)
     image_shape = cube.shape[:2]
     white_mask = hsi_rois.white_box_mask(image_shape, white_box)
-    circle_mask = hsi_rois.material_circle_mask(image_shape, material_circle)
+    circle_mask = hsi_rois.material_circle_mask(image_shape, material_circle) if area_mask is None else area_mask
 
     white_pixels = cube[white_mask].astype(np.float32)
     circle_pixels = cube[circle_mask].astype(np.float32)
@@ -61,16 +63,17 @@ def circle_reflectance_pixels(image):
     }
 
 
-def circle_spectrum_table(image) -> pd.DataFrame:
-    """One row per band with statistics of the circle reflectance (the format of spectra.csv)."""
-    result = circle_reflectance_pixels(image)
+def circle_spectrum_table(image, area_mask=None, name=None) -> pd.DataFrame:
+    """One row per band with statistics of the circle reflectance (the format of spectra.csv).
+    area_mask: other pixels instead of the circle (see circle_reflectance_pixels); name: what goes in the image column."""
+    result = circle_reflectance_pixels(image, area_mask)
     reflectance = result["reflectance"]
 
     # A band where every circle pixel is saturated is all NaN: that gives NaN plus a warning we don't need
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
         table = pd.DataFrame({
-            "image": hsi_loading.image_name(image),
+            "image": name or hsi_loading.image_name(image),
             "wavelength_nm": hsi_loading.load_wavelengths(image),
             "reflectance_mean": np.nanmean(reflectance, axis=0),
             "reflectance_std": np.nanstd(reflectance, axis=0),

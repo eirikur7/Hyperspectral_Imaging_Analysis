@@ -41,7 +41,7 @@ for _k in ("keymap.back", "keymap.forward"):   # free left/right/c for our own k
 
 # =========================================================================== #
 IMAGES = None        # None = every capture in data/images_raw/, or e.g. [f"{i:03d}" for i in range(99, 140)]
-START_AT = "185"     # id to start at, or None = the image after the last one with ROIs
+START_AT = 180     # id to start at, or None = the image after the last one with ROIs
 # =========================================================================== #
 
 

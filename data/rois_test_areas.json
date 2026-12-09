@@ -1,0 +1,50 @@
+{
+  "086": {
+    "banana_flesh": {
+      "row0": 241,
+      "row1": 261,
+      "col0": 103,
+      "col1": 358
+    },
+    "banana_peel": {
+      "row0": 390,
+      "row1": 422,
+      "col0": 140,
+      "col1": 330
+    }
+  },
+  "180": {
+    "clear_glass": {
+      "row0": 183,
+      "row1": 290,
+      "col0": 201,
+      "col1": 233
+    },
+    "steamed_glass": {
+      "row0": 191,
+      "row1": 278,
+      "col0": 279,
+      "col1": 308
+    }
+  },
+  "181": {
+    "clear_glass": {
+      "row0": 226,
+      "row1": 246,
+      "col0": 195,
+      "col1": 245
+    },
+    "glass_with_glare": {
+      "row0": 252,
+      "row1": 264,
+      "col0": 190,
+      "col1": 255
+    },
+    "steamed_glass": {
+      "row0": 196,
+      "row1": 228,
+      "col0": 269,
+      "col1": 312
+    }
+  }
+}
