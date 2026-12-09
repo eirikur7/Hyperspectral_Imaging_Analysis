@@ -1,7 +1,7 @@
 """
 Live moisture pipeline: one image goes in line by line, like a line camera above a conveyor.
 For every line: get the line's spectrum -> model -> moisture (%) and wet/dry -> show.
-Train a model first (python models/dip_line/train.py). Type another image number in the window to run it.
+Switch model: change the import and MODEL_FILE below (dip_line or dnn_01). Type another image number in the window to run it.
 """
 import math
 import sys
@@ -12,9 +12,9 @@ import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # so "helpers" and "models" can be imported
 from helpers import capture_log, hsi_lines, hsi_loading, hsi_rois
 from helpers.live_window import LiveWindow
-from models.dip_line import model
+from models.dnn_01 import model          # or: from models.dip_line import model
 
-MODEL_FILE = Path(__file__).resolve().parent / "models" / "dip_line" / "dip_line_L1.json"   # or dip_line_L1.json
+MODEL_FILE = Path(__file__).resolve().parent / "models" / "dnn_01" / "trial_30.keras"   # or models/dip_line/dip_line_L1.json
 START_IMAGE = None     # e.g. "183" to run an image right away; None waits for one to be typed
 MIN_LINE_FILL = 0.5     # skip lines with fewer circle pixels than half the longest line (circle edges)
 

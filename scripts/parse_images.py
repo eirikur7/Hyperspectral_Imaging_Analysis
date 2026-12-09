@@ -40,7 +40,12 @@ def main():
             print(f"{image}: skipped, no ROIs")
         else:
             images_to_parse.append(image)
+            
+            
+    print(images_to_parse)
 
+    print()
+    
     # 2. Make the spectrum table of each image (one row per band)
     tables = []
     for number, image in enumerate(images_to_parse, start=1):
