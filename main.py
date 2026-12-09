@@ -14,7 +14,7 @@ from helpers import capture_log, hsi_lines, hsi_loading, hsi_rois
 from helpers.live_window import LiveWindow
 from models.dip_line import model
 
-MODEL_FILE = Path(__file__).resolve().parent / "models" / "dip_line" / "dip_line_L1.json"   # or dip_line_L1.json
+MODEL_FILE = Path(__file__).resolve().parent / "models" / "dip_line" / "dip_line_both.json"   # or dip_line_L1.json
 START_IMAGE = None     # e.g. "183" to run an image right away; None waits for one to be typed
 MIN_LINE_FILL = 0.5     # skip lines with fewer circle pixels than half the longest line (circle edges)
 
