@@ -3,8 +3,8 @@ Train the "pls" model on the dry-referenced dip spectrum, test it, and save it a
 
 Reads the same csv files as the neural net (data/dnn_dataset, made by make_dnn_datasets.py), so both
 models get the same rows, inputs and split:
-  steps   held-out steps of all four series are the test          -> pls_steps.json
-  run     train on run 1 (D1, L1), test on all of run 2 (D2, L2)  -> pls_run.json
+  pls_train_D1_L1_D2_L2.json   trained on D1, L1, D2, L2 (most steps), tested on the left-out steps of all four
+  pls_train_D1_L1.json         trained on D1, L1, tested on D2, L2 (all steps)
 
 For each split:
   1. choose the number of components: fit on the train rows only, score on the validation rows,
@@ -32,8 +32,8 @@ from models.pls import model
 
 DATASET_FOLDER = REPO_FOLDER / "data" / "dnn_dataset"
 SPLITS = {
-    "steps": "dip_spectrum_split_steps.csv",
-    "run": "dip_spectrum_split_run.csv",
+    "train_D1_L1_D2_L2": "dip_spectrum_split_steps.csv",
+    "train_D1_L1": "dip_spectrum_split_run.csv",
 }
 DRY_STEP = 0
 WITHIN_BEST = 0.10    # take the fewest components whose validation RMSE is within 10 % of the best
