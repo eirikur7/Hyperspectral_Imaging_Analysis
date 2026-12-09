@@ -1,0 +1,77 @@
+"""
+Makes the csv files for the neural network (trained in the other repo): one row per image.
+Choose which columns go in each csv at the bottom of the file. Run parse_dry_reference_dips.ipynb first.
+"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))   # so "helpers" can be imported
+from helpers import capture_log, hsi_loading
+
+PARSED_FOLDER = hsi_loading.REPO_FOLDER / "data" / "images_parsed"
+OUTPUT_FOLDER = Path(__file__).resolve().parent
+
+# Split 1, held-out steps: all shots of a step get the same split (shots of one step are near copies)
+TEST_STEPS = {"D1": [2, 6], "L1": [1, 4, 9], "D2": [3, 8, 13, 18], "L2": [2, 7, 12, 17]}
+VALIDATION_STEPS = {"D1": [4, 9], "L1": [6, 11], "D2": [5, 15], "L2": [4, 14]}
+
+# Split 2, run 1 -> run 2: train on run 1 (validation steps as above), test on all of run 2
+RUN_1 = ["D1", "L1"]
+RUN_2 = ["D2", "L2"]
+
+# Always in every csv (the network config chooses which columns are inputs and output)
+INFO_COLUMNS = ["image", "series", "step"]
+OUTPUT_COLUMN = "moisture_wb_pct"
+
+
+# Data: one table with every column that can be chosen, one row per image
+log = capture_log.load_capture_log()
+ratio_fit = pd.read_csv(PARSED_FOLDER / "dry_reference_dip_ratio_fit.csv", dtype={"image": str})
+absorbance_spectrum = pd.read_csv(PARSED_FOLDER / "dry_reference_dip_absorbance_spectrum.csv", dtype={"image": str})
+
+ratio_fit = ratio_fit.rename(columns={"dip": "dip_ratio_fit", "dip_position_nm": "dip_ratio_fit_position_nm"})
+absorbance_spectrum = absorbance_spectrum.drop(columns="saturated")
+
+table = log.merge(ratio_fit, on="image").merge(absorbance_spectrum, on="image")
+
+# Only usable, unsaturated images
+table = table[table["usable"] & ~table["saturated"]]
+table["step"] = table["step"].astype(int)
+
+# Column groups to choose from
+DIP_SPECTRUM = [column for column in absorbance_spectrum.columns if column.startswith("dip_")]
+DIP_SPECTRUM = DIP_SPECTRUM[1:-1]    # leave out the two end bands: always 0 (the straight line goes through them)
+
+
+def split_by_steps(series, step):
+    if step in TEST_STEPS.get(series, []):
+        return "test"
+    if step in VALIDATION_STEPS.get(series, []):
+        return "validation"
+    return "train"
+
+
+def split_by_run(series, step):
+    if series in RUN_2:
+        return "test"
+    if step in VALIDATION_STEPS.get(series, []):
+        return "validation"
+    return "train"
+
+
+def write_dataset(file_name, input_columns, split_function):
+    dataset = table[INFO_COLUMNS + input_columns + [OUTPUT_COLUMN]].copy()
+    dataset["split"] = [split_function(series, step) for series, step in zip(dataset["series"], dataset["step"])]
+
+    dataset.to_csv(OUTPUT_FOLDER / file_name, index=False)
+    counts = dataset["split"].value_counts()
+    print(f"{file_name}: {len(dataset)} rows ({', '.join(f'{name} {count}' for name, count in counts.items())})")
+
+
+# Choose the csv files here: file name, input columns, split
+write_dataset("dip_spectrum_split_steps.csv", DIP_SPECTRUM, split_by_steps)
+write_dataset("dip_spectrum_split_run.csv", DIP_SPECTRUM, split_by_run)
+write_dataset("dip_ratio_fit_split_steps.csv", ["dip_ratio_fit"], split_by_steps)
+write_dataset("dip_ratio_fit_split_run.csv", ["dip_ratio_fit"], split_by_run)
