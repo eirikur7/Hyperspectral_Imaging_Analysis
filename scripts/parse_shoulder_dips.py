@@ -1,7 +1,8 @@
 """
 Shoulder dip for every spectrum in spectra_all.csv (no dry reference needed, so it also works live): a curve is fitted on
 the shoulders of the 970 nm water band and 1 - R / curve is the dip. Same settings as archive/testing/test_dip_line/dip_line.py.
-Saves data/images_parsed/shoulder_dips_all.csv. Run parse_spectra_all.py first.
+Saves data/images_parsed/shoulder_spectrum_split_steps_all.csv, laid out like dip_spectrum_split_steps_all.csv.
+Run parse_spectra_all.py first.
 """
 import sys
 from pathlib import Path
@@ -13,7 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # so "helpers"
 from helpers import capture_log, hsi_loading
 
 SPECTRA_FILE = hsi_loading.REPO_FOLDER / "data" / "images_parsed" / "spectra_all.csv"
-OUTPUT_FILE = hsi_loading.REPO_FOLDER / "data" / "images_parsed" / "shoulder_dips_all.csv"
+OUTPUT_FILE = hsi_loading.REPO_FOLDER / "data" / "images_parsed" / "shoulder_spectrum_split_steps_all.csv"
+SPLIT_FILE = hsi_loading.REPO_FOLDER / "data" / "dnn_dataset" / "dip_spectrum_split_steps.csv"   # split copied from here
+OTHER_SPLIT = "test"   # split of rows that are not in SPLIT_FILE or are saturated here (B1, banana, glass, ...)
 
 SHOULDERS_NM = [(850, 950), (995, 1000)]   # the curve is fitted on these ranges (a saturated band = row marked saturated)
 CURVE_ORDER = 3                            # 1 = straight line, 2 = 2nd order, 3 = 3rd order
@@ -51,7 +54,6 @@ for image in reflectance.index:
     relative = 1 - values / curve
 
     row = {"image": image,
-           "saturated_shoulder_bands": int((on_shoulders & bad).sum()),
            "saturated": bool((bad & (on_shoulders | in_spectrum)).any()),   # don't use: the curve is wrong (checked)
            "shoulder_dip": relative[in_dip].mean()}
     for nm, value in zip(wavelengths[in_spectrum], relative[in_spectrum]):
@@ -67,8 +69,15 @@ info["series"] = info["source_image"].map(log["series"])
 info["step"] = info["source_image"].map(log["step"]).astype("Int64")
 info["usable"] = info["source_image"].map(log["usable"])
 
+# Split: the same as the training file for usable, unsaturated rows; everything else OTHER_SPLIT
+split_of = pd.read_csv(SPLIT_FILE, dtype={"image": str}).set_index("image")["split"]
+split = table.index.map(split_of).fillna(OTHER_SPLIT).to_series(index=table.index)
+split[table["saturated"]] = OTHER_SPLIT
+
 output = pd.concat([info, table], axis=1)
 output["moisture_wb_pct"] = info["source_image"].map(log["moisture_wb_pct"])
+output["split"] = split
 output.to_csv(OUTPUT_FILE)
 print(f"saved {len(output)} rows to {OUTPUT_FILE}")
-print(f"spectra with saturated shoulder bands: {(output['saturated_shoulder_bands'] > 0).sum()}")
+print(f"saturated (not used): {output['saturated'].sum()}")
+print(output["split"].value_counts().to_string())

@@ -41,7 +41,7 @@ table = table[table["usable"] & ~table["saturated"]]
 table["step"] = table["step"].astype(int)
 
 # Shoulder dips (no dry reference, works live): own saturation check, the shoulders 850-950 nm must also be unsaturated
-shoulder_dips = pd.read_csv(PARSED_FOLDER / "shoulder_dips_all.csv", dtype={"image": str})
+shoulder_dips = pd.read_csv(PARSED_FOLDER / "shoulder_spectrum_split_steps_all.csv", dtype={"image": str})
 shoulder_dips = shoulder_dips[~shoulder_dips["saturated"]]
 shoulder_dips = shoulder_dips[["image"] + [column for column in shoulder_dips.columns if column.startswith("shoulder_")]]
 shoulder_table = table.drop(columns="saturated").merge(shoulder_dips, on="image")
