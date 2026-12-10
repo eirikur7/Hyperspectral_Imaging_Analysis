@@ -1,6 +1,7 @@
 {
   "model": "pls",
   "version": "train_L1_D2_L2",
+  "input": "dry_reference",
   "trained_on": "L1, D2, L2",
   "components": 2,
   "folds": "by_step",

@@ -1,0 +1,11 @@
+{
+  "model": "dip_line",
+  "version": "shoulder_dip_train_D1_L1_D2_L2",
+  "feature": "shoulder_dip",
+  "feature_column": "shoulder_dip",
+  "input": "shoulder",
+  "trained_on": "D1, L1, D2, L2",
+  "slope": 1634.2257410467796,
+  "intercept": 23.070067093920194,
+  "trained_date": "2026-12-10"
+}

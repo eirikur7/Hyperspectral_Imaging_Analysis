@@ -3,6 +3,7 @@
   "version": "old_dip_train_D1_L1_L2",
   "feature": "old_dip",
   "feature_column": "old_dip",
+  "input": "dry_reference",
   "trained_on": "D1, L1, L2",
   "slope": 191.43672629478587,
   "intercept": 35.9464278278831,

@@ -1,9 +1,13 @@
 """
 What every model is trained and tested on, in one place, so the dip line, PLS and SVR are compared fairly.
 
-Data: data/dnn_dataset/dip_spectrum_split_steps.csv (made by Eirikur's make_dnn_datasets.py), one row per
-usable image of D1, L1, D2, L2: the dry-referenced dip spectrum, moisture and Eirikur's held-out-steps split.
-The old dip (no dry reference) is added from data/images_parsed/spectra.csv.
+Data (made by Eirikur's make_dnn_datasets.py), one row per usable image of D1, L1, D2, L2: the dip spectrum
+(22 bands, 933-997 nm), moisture and Eirikur's held-out-steps split. Two versions of the dip spectrum (INPUTS):
+  dry_reference   -log10(R / R_dry) minus the straight line 930-1000 nm; needs a dry image of the sample
+  shoulder        1 - R / curve, the curve fitted on the shoulders of the water band (scripts/parse_shoulder_dips.py);
+                  no dry image needed. Fewer rows: shots saturated on the shoulders (850-950 nm) are left out.
+The old dip (no dry reference) is added from data/images_parsed/spectra.csv, the shoulder dip (one number,
+mean over 960-980 nm) from shoulder_dip_split_steps.csv.
 
 Tests (name = what the model is trained on; the saved model files use this name):
   train_D1_L1_D2_L2   trained on D1, L1, D2, L2 (most steps), tested on the left-out steps of all four
@@ -26,7 +30,11 @@ from sklearn.model_selection import GroupKFold, LeaveOneGroupOut
 from models.dip_line.model import WET_THRESHOLD_PCT, dip_depth
 
 REPO_FOLDER = Path(__file__).resolve().parent.parent
-DATASET_FILE = REPO_FOLDER / "data" / "dnn_dataset" / "dip_spectrum_split_steps.csv"
+INPUTS = {
+    "dry_reference": REPO_FOLDER / "data" / "dnn_dataset" / "dip_spectrum_split_steps.csv",
+    "shoulder": REPO_FOLDER / "data" / "dnn_dataset" / "shoulder_spectrum_split_steps.csv",
+}
+SHOULDER_DIP_FILE = REPO_FOLDER / "data" / "dnn_dataset" / "shoulder_dip_split_steps.csv"
 SPECTRA_FILE = REPO_FOLDER / "data" / "images_parsed" / "spectra.csv"
 SAMPLES = ["D1", "L1", "D2", "L2"]
 DRY_STEP = 0
@@ -39,16 +47,24 @@ N_FOLDS_BY_STEP = 5
 WITHIN_BEST = 0.10    # choose the simplest setting whose cross-validation RMSE is within 10 % of the best
 
 
-def load_data():
-    """One row per image: series, step, moisture, split, the dip spectrum (band columns) and the old dip.
-    Returns the table and the names of the band columns."""
-    data = pd.read_csv(DATASET_FILE, dtype={"image": str})
+def load_data(input="dry_reference"):
+    """One row per image: series, step, moisture, split, the dip spectrum of this input (band columns),
+    the old dip and the shoulder dip. Returns the table and the names of the band columns."""
+    data = pd.read_csv(INPUTS[input], dtype={"image": str})
     band_columns = [column for column in data.columns if column.startswith("dip_")]
 
     spectra = pd.read_csv(SPECTRA_FILE, dtype={"image": str})
     reflectance = spectra.pivot(index="image", columns="wavelength_nm", values="reflectance_mean")
     data["old_dip"] = dip_depth(reflectance.loc[data["image"]].values, reflectance.columns.values)
+
+    shoulder_dip = pd.read_csv(SHOULDER_DIP_FILE, dtype={"image": str}).set_index("image")["shoulder_dip"]
+    data["shoulder_dip"] = data["image"].map(shoulder_dip)      # missing where the shoulders are saturated
     return data, band_columns
+
+
+def model_name(method, input, test_name):
+    """File name without .json: pls_train_D1_L1 (dry reference) or pls_shoulder_train_D1_L1."""
+    return f"{method}_{test_name}" if input == "dry_reference" else f"{method}_{input}_{test_name}"
 
 
 def band_wavelengths(band_columns):

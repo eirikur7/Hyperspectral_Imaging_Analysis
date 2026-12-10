@@ -1,6 +1,7 @@
 """
-Train the "pls" model on the dry-referenced dip spectrum, for every test in models/experiments.py,
-and save one json file per test next to this script (pls_<test>.json, e.g. pls_train_D1_L1.json).
+Train the "pls" model for every test in models/experiments.py and both inputs (experiments.INPUTS),
+and save one json file per test next to this script: pls_<test>.json on the dry-referenced dip spectrum
+(e.g. pls_train_D1_L1.json), pls_shoulder_<test>.json on the shoulder spectrum (no dry reference).
 
 For each test:
   1. choose the number of components by cross-validation on the training rows (experiments.FOLDS):
@@ -27,11 +28,16 @@ def estimate(X, fitted):
 
 
 def main():
-    data, band_columns = experiments.load_data()
+    for input in experiments.INPUTS:
+        train(input)
+
+
+def train(input):
+    data, band_columns = experiments.load_data(input)
     wavelengths = experiments.band_wavelengths(band_columns)
     X_all, y_all = data[band_columns].values, data["moisture_wb_pct"].values
-    print(f"{len(data)} images, {len(band_columns)} bands {wavelengths[0]:.0f}-{wavelengths[-1]:.0f} nm, "
-          f"folds: {experiments.FOLDS}")
+    print(f"\n===== input: {input}, {len(data)} images, {len(band_columns)} bands "
+          f"{wavelengths[0]:.0f}-{wavelengths[-1]:.0f} nm, folds: {experiments.FOLDS}")
 
     for test_name, (train_rows, test_rows) in experiments.tests(data).items():
         train_data = data[train_rows].reset_index(drop=True)
@@ -49,13 +55,15 @@ def main():
         # 2. Fit on all training rows, score on the test rows
         x_mean, y_mean, weights = model.fit(X, y, components)
         estimated = estimate(X_all, (x_mean, y_mean, weights))
-        print(f"\npls_{test_name}: {train_rows.sum()} training images, cross-validation RMSE "
+        name = experiments.model_name("pls", input, test_name)
+        print(f"\n{name}: {train_rows.sum()} training images, cross-validation RMSE "
               + ", ".join(f"{k}: {v:.1f}" for k, v in cv_rmse.items()) + f" -> {components} components")
         experiments.print_test_scores(data, test_rows, estimated)
 
         trained = {
             "model": "pls",
             "version": test_name,
+            "input": input,
             "trained_on": experiments.trained_on(test_name),
             "components": components,
             "folds": experiments.FOLDS,
@@ -67,7 +75,7 @@ def main():
             "weights": weights.tolist(),
             "trained_date": str(date.today()),
         }
-        (MODEL_FOLDER / f"pls_{test_name}.json").write_text(json.dumps(trained, indent=2))
+        (MODEL_FOLDER / f"{name}.json").write_text(json.dumps(trained, indent=2))
 
 
 if __name__ == "__main__":

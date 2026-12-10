@@ -11,6 +11,10 @@ repeats that calculation for new spectra, e.g. the lines in main.py; keep the tw
 
 The dry reference R_dry is not part of the model: it belongs to the sample and the setup (in a dryer,
 a reading of the dried product). So predict() needs it as an extra input.
+
+Second input, "shoulder" (no dry reference): x = 1 - R / curve at the same 22 bands, the curve a 3rd-order fit
+to the shoulders of the water band (scripts/parse_shoulder_dips.py; shoulder_spectrum() below repeats it).
+A model's json says which input it was trained on ("input"); predict() picks the matching calculation.
 """
 import json
 
@@ -21,6 +25,10 @@ from models.dip_line.model import WET_THRESHOLD_PCT     # one wet/dry limit for 
 COMPONENT_CHOICES = [1, 2, 3, 4, 5]     # train.py picks one by cross-validation (models/experiments.py)
 LINE_LEFT_NM = 930      # straight line between these two bands (same as parse_dry_reference_dips.ipynb)
 LINE_RIGHT_NM = 1000
+
+# Shoulder input: the same settings as scripts/parse_shoulder_dips.py
+SHOULDERS_NM = [(850, 950), (995, 1000)]
+SHOULDER_CURVE_ORDER = 3
 
 
 def nearest_band(wavelengths, nm):
@@ -38,6 +46,40 @@ def dip_spectrum(reflectance, dry_reflectance, wavelengths):
     line = absorbance[..., [left]] + fraction * (absorbance[..., [right]] - absorbance[..., [left]])
     inside = slice(left + 1, right)        # leave out the two line bands: always 0
     return (absorbance - line)[..., inside], wavelengths[inside]
+
+
+def shoulder_spectrum(reflectance, wavelengths):
+    """1 - R / curve for one spectrum (bands,) or many (n, bands), the curve fitted on SHOULDERS_NM.
+    Returns the values and wavelengths of the same 22 bands as dip_spectrum(). NaN bands (all pixels
+    saturated) are left out of the fit."""
+    wavelengths = np.asarray(wavelengths, dtype=float)
+    one_spectrum = np.ndim(reflectance) == 1
+    reflectance = np.atleast_2d(np.asarray(reflectance, dtype=float))
+    on_shoulders = np.zeros(len(wavelengths), bool)
+    for low, high in SHOULDERS_NM:
+        on_shoulders |= (wavelengths >= low) & (wavelengths <= high)
+    relative = np.empty_like(reflectance)
+    for row, values in enumerate(reflectance):
+        use = on_shoulders & np.isfinite(values)
+        curve = np.polyval(np.polyfit(wavelengths[use], values[use], SHOULDER_CURVE_ORDER), wavelengths)
+        relative[row] = 1 - values / curve
+    left, right = nearest_band(wavelengths, LINE_LEFT_NM), nearest_band(wavelengths, LINE_RIGHT_NM)
+    inside = slice(left + 1, right)
+    values = relative[:, inside]
+    return (values[0] if one_spectrum else values), wavelengths[inside]
+
+
+def model_input(model, reflectance, wavelengths, dry_reflectance=None):
+    """The input x of a trained model ("input" in its json: dry_reference or shoulder) for new spectra."""
+    if model.get("input", "dry_reference") == "shoulder":
+        x, x_wavelengths = shoulder_spectrum(reflectance, wavelengths)
+    else:
+        if dry_reflectance is None:
+            raise ValueError("this model needs the dry reference spectrum of the sample")
+        x, x_wavelengths = dip_spectrum(reflectance, dry_reflectance, wavelengths)
+    if not np.allclose(x_wavelengths, model["wavelengths_nm"], atol=0.5):
+        raise ValueError("the spectrum does not have the bands this model was trained on")
+    return x
 
 
 def fit(X, y, components):
@@ -66,12 +108,11 @@ def load(model_file):
         return json.load(file)
 
 
-def predict(model, reflectance, wavelengths, dry_reflectance):
+def predict(model, reflectance, wavelengths, dry_reflectance=None):
     """Spectrum in -> (moisture in %, wet True/False) out.
-    reflectance: one spectrum (bands,) or many (n, bands), over all camera bands (at least 930-1000 nm).
-    dry_reflectance: the dry reference spectrum of the same sample and setup, same bands."""
-    x, x_wavelengths = dip_spectrum(reflectance, dry_reflectance, wavelengths)
-    if not np.allclose(x_wavelengths, model["wavelengths_nm"], atol=0.5):
-        raise ValueError("the spectrum does not have the bands this model was trained on")
+    reflectance: one spectrum (bands,) or many (n, bands), over all camera bands (at least 850-1000 nm).
+    dry_reflectance: the dry reference spectrum of the same sample and setup, same bands
+    (only for models trained on the dry_reference input)."""
+    x = model_input(model, reflectance, wavelengths, dry_reflectance)
     moisture = model["y_mean"] + (x - np.array(model["x_mean"])) @ np.array(model["weights"])
     return moisture, moisture > WET_THRESHOLD_PCT

@@ -6,14 +6,15 @@ Model "svr": moisture from the dry-referenced dip spectrum, with support vector 
     wet       = moisture > WET_THRESHOLD_PCT
 
 train.py fits it with scikit-learn and saves everything above as json, so predicting needs only numpy.
-Like the pls model, predict() needs the dry reference spectrum of the sample as an extra input.
+Like the pls model: trained on the dry_reference input, predict() needs the dry reference spectrum of the
+sample; trained on the shoulder input, it does not.
 """
 import json
 
 import numpy as np
 
 from models.dip_line.model import WET_THRESHOLD_PCT     # one wet/dry limit for all models
-from models.pls.model import dip_spectrum              # one copy of the input calculation
+from models.pls.model import model_input               # one copy of the input calculation
 
 
 def load(model_file):
@@ -30,12 +31,11 @@ def estimate(model, x):
     return model["intercept"] + np.exp(-model["gamma"] * squared_distance) @ np.array(model["weights"])
 
 
-def predict(model, reflectance, wavelengths, dry_reflectance):
+def predict(model, reflectance, wavelengths, dry_reflectance=None):
     """Spectrum in -> (moisture in %, wet True/False) out.
-    reflectance: one spectrum (bands,) or many (n, bands), over all camera bands (at least 930-1000 nm).
-    dry_reflectance: the dry reference spectrum of the same sample and setup, same bands."""
-    x, x_wavelengths = dip_spectrum(reflectance, dry_reflectance, wavelengths)
-    if not np.allclose(x_wavelengths, model["wavelengths_nm"], atol=0.5):
-        raise ValueError("the spectrum does not have the bands this model was trained on")
+    reflectance: one spectrum (bands,) or many (n, bands), over all camera bands (at least 850-1000 nm).
+    dry_reflectance: the dry reference spectrum of the same sample and setup, same bands
+    (only for models trained on the dry_reference input)."""
+    x = model_input(model, reflectance, wavelengths, dry_reflectance)
     moisture = estimate(model, x)
     return moisture, moisture > WET_THRESHOLD_PCT

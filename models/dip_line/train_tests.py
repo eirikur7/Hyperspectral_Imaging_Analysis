@@ -2,10 +2,12 @@
 The dip line as a baseline on the same tests as PLS and SVR (models/experiments.py):
 moisture = intercept + slope * one dip value, fitted on the training rows, scored on the test rows.
 
-Two versions of the dip value:
-  old_dip   1 - R(970) / straight line between R(930) and R(1000), no dry reference (as in Demo 1)
-  dry_dip   the dry-referenced dip spectrum at 970 nm: -log10(R / R_dry) minus the straight line,
-            i.e. dip(now) - dip(dry) in absorbance
+Three versions of the dip value:
+  old_dip        1 - R(970) / straight line between R(930) and R(1000), no dry reference (as in Demo 1)
+  dry_dip        the dry-referenced dip spectrum at 970 nm: -log10(R / R_dry) minus the straight line,
+                 i.e. dip(now) - dip(dry) in absorbance
+  shoulder_dip   mean of 1 - R / shoulder curve over 960-980 nm, no dry reference (scripts/parse_shoulder_dips.py);
+                 fitted and scored on the rows of the shoulder input (shoulders not saturated)
 
 Saves dip_line_<version>_<test>.json next to this script. The dip line has no settings to choose,
 so no cross-validation. models/dip_line/train.py (dip_line_both.json, used by main.py) is separate.
@@ -27,13 +29,17 @@ DIP_CENTER_NM = 970
 
 
 def main():
-    data, band_columns = experiments.load_data()
+    datasets = {input: experiments.load_data(input)[0] for input in experiments.INPUTS}
+    band_columns = [column for column in datasets["dry_reference"].columns if column.startswith("dip_")]
     wavelengths = experiments.band_wavelengths(band_columns)
     center_column = band_columns[int(np.argmin(np.abs(wavelengths - DIP_CENTER_NM)))]
-    features = {"old_dip": data["old_dip"].values, "dry_dip": data[center_column].values}
-    y_all = data["moisture_wb_pct"].values
+    # version: (input whose rows are used, column with the dip value)
+    features = {"old_dip": ("dry_reference", "old_dip"), "dry_dip": ("dry_reference", center_column),
+                "shoulder_dip": ("shoulder", "shoulder_dip")}
 
-    for version, x_all in features.items():
+    for version, (input, column) in features.items():
+        data = datasets[input]
+        x_all, y_all = data[column].values, data["moisture_wb_pct"].values
         for test_name, (train_rows, test_rows) in experiments.tests(data).items():
             slope, intercept = np.polyfit(x_all[train_rows], y_all[train_rows], 1)
             estimated = intercept + slope * x_all
@@ -44,7 +50,8 @@ def main():
                 "model": "dip_line",
                 "version": f"{version}_{test_name}",
                 "feature": version,
-                "feature_column": "old_dip" if version == "old_dip" else center_column,
+                "feature_column": column,
+                "input": input,
                 "trained_on": experiments.trained_on(test_name),
                 "slope": float(slope),
                 "intercept": float(intercept),
