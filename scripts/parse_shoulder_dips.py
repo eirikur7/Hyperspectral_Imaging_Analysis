@@ -57,7 +57,7 @@ for image in reflectance.index:
            "saturated": bool((bad & (on_shoulders | in_spectrum)).any()),   # don't use: the curve is wrong (checked)
            "shoulder_dip": relative[in_dip].mean()}
     for nm, value in zip(wavelengths[in_spectrum], relative[in_spectrum]):
-        row[f"shoulder_{nm:.2f}"] = value
+        row[f"dip_{nm:.2f}"] = value   # same column names as the old dip spectrum
     rows.append(row)
 table = pd.DataFrame(rows).set_index("image")
 

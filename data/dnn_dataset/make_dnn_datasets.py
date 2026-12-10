@@ -43,13 +43,14 @@ table["step"] = table["step"].astype(int)
 # Shoulder dips (no dry reference, works live): own saturation check, the shoulders 850-950 nm must also be unsaturated
 shoulder_dips = pd.read_csv(PARSED_FOLDER / "shoulder_spectrum_split_steps_all.csv", dtype={"image": str})
 shoulder_dips = shoulder_dips[~shoulder_dips["saturated"]]
-shoulder_dips = shoulder_dips[["image"] + [column for column in shoulder_dips.columns if column.startswith("shoulder_")]]
-shoulder_table = table.drop(columns="saturated").merge(shoulder_dips, on="image")
+shoulder_dips = shoulder_dips[["image", "shoulder_dip"] + [column for column in shoulder_dips.columns if column.startswith("dip_")]]
+old_dip_columns = [column for column in table.columns if column.startswith("dip_")]   # same names: the shoulder ones replace them
+shoulder_table = table.drop(columns=["saturated"] + old_dip_columns).merge(shoulder_dips, on="image")
 
 # Column groups to choose from
 DIP_SPECTRUM = [column for column in absorbance_spectrum.columns if column.startswith("dip_")]
 DIP_SPECTRUM = DIP_SPECTRUM[1:-1]    # leave out the two end bands: always 0 (the straight line goes through them)
-SHOULDER_SPECTRUM = [column for column in shoulder_dips.columns if column.startswith("shoulder_") and column != "shoulder_dip"]
+SHOULDER_SPECTRUM = [column for column in shoulder_dips.columns if column.startswith("dip_")]
 
 
 def split_by_steps(series, step):
