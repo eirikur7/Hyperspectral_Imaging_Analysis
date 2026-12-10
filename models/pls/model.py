@@ -29,6 +29,7 @@ LINE_RIGHT_NM = 1000
 # Shoulder input: the same settings as scripts/parse_shoulder_dips.py
 SHOULDERS_NM = [(850, 950), (995, 1000)]
 SHOULDER_CURVE_ORDER = 3
+SHOULDER_DIP_RANGE_NM = (960, 980)      # the one-number shoulder dip: mean of 1 - R / curve over this range
 
 
 def nearest_band(wavelengths, nm):
@@ -48,6 +49,40 @@ def dip_spectrum(reflectance, dry_reflectance, wavelengths):
     return (absorbance - line)[..., inside], wavelengths[inside]
 
 
+def shoulder_curve(reflectance, wavelengths):
+    """The shoulder curve (3rd order, fitted on SHOULDERS_NM) of many spectra (n, bands), at every band.
+    All spectra are fitted together in one least-squares solve (fast, e.g. every pixel of an image); spectra
+    with a NaN on the shoulders (saturated) are fitted one by one on their finite bands."""
+    wavelengths = np.asarray(wavelengths, dtype=float)
+    reflectance = np.asarray(reflectance, dtype=float)
+    on_shoulders = np.zeros(len(wavelengths), bool)
+    for low, high in SHOULDERS_NM:
+        on_shoulders |= (wavelengths >= low) & (wavelengths <= high)
+    x = (wavelengths - 950) / 50       # centred and scaled: the same curve, but a better-conditioned fit
+    powers = np.vander(x, SHOULDER_CURVE_ORDER + 1)        # (bands, order + 1)
+
+    curves = np.full_like(reflectance, np.nan)
+    complete = np.isfinite(reflectance[:, on_shoulders]).all(axis=1)
+    if complete.any():
+        coefficients = np.linalg.lstsq(powers[on_shoulders], reflectance[complete][:, on_shoulders].T, rcond=None)[0]
+        curves[complete] = (powers @ coefficients).T
+    for row in np.flatnonzero(~complete):
+        use = on_shoulders & np.isfinite(reflectance[row])
+        if use.sum() > SHOULDER_CURVE_ORDER:
+            curves[row] = np.polyval(np.polyfit(x[use], reflectance[row, use], SHOULDER_CURVE_ORDER), x)
+    return curves
+
+
+def shoulder_dip(reflectance, wavelengths):
+    """One number per spectrum: the mean of 1 - R / shoulder curve over SHOULDER_DIP_RANGE_NM
+    (as scripts/parse_shoulder_dips.py). reflectance: (n, bands)."""
+    wavelengths = np.asarray(wavelengths, dtype=float)
+    reflectance = np.asarray(reflectance, dtype=float)
+    in_dip = (wavelengths >= SHOULDER_DIP_RANGE_NM[0]) & (wavelengths <= SHOULDER_DIP_RANGE_NM[1])
+    curves = shoulder_curve(reflectance[:, :], wavelengths)
+    return (1 - reflectance[:, in_dip] / curves[:, in_dip]).mean(axis=1)
+
+
 def shoulder_spectrum(reflectance, wavelengths):
     """1 - R / curve for one spectrum (bands,) or many (n, bands), the curve fitted on SHOULDERS_NM.
     Returns the values and wavelengths of the same 22 bands as dip_spectrum(). NaN bands (all pixels
@@ -55,14 +90,7 @@ def shoulder_spectrum(reflectance, wavelengths):
     wavelengths = np.asarray(wavelengths, dtype=float)
     one_spectrum = np.ndim(reflectance) == 1
     reflectance = np.atleast_2d(np.asarray(reflectance, dtype=float))
-    on_shoulders = np.zeros(len(wavelengths), bool)
-    for low, high in SHOULDERS_NM:
-        on_shoulders |= (wavelengths >= low) & (wavelengths <= high)
-    relative = np.empty_like(reflectance)
-    for row, values in enumerate(reflectance):
-        use = on_shoulders & np.isfinite(values)
-        curve = np.polyval(np.polyfit(wavelengths[use], values[use], SHOULDER_CURVE_ORDER), wavelengths)
-        relative[row] = 1 - values / curve
+    relative = 1 - reflectance / shoulder_curve(reflectance, wavelengths)
     left, right = nearest_band(wavelengths, LINE_LEFT_NM), nearest_band(wavelengths, LINE_RIGHT_NM)
     inside = slice(left + 1, right)
     values = relative[:, inside]

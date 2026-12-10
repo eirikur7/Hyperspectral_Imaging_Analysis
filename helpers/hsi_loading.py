@@ -117,10 +117,11 @@ def load_dark(image) -> np.ndarray:
     return rotate_to_upright(dark)
 
 
-def make_rgb_picture(image, red_nm=640, green_nm=550, blue_nm=460) -> np.ndarray:
+def make_rgb_picture(image, red_nm=640, green_nm=550, blue_nm=460, cube=None) -> np.ndarray:
     """A colour picture (rows, columns, 3) with values 0..1, made from three bands of the cube.
-    Only for looking at the image, not for analysis."""
-    cube = load_cube(image)
+    Only for looking at the image, not for analysis. cube: the already loaded cube (saves loading it again)."""
+    if cube is None:
+        cube = load_cube(image)
     wavelengths = load_wavelengths(image)
 
     channels = []
