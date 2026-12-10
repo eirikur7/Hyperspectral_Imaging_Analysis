@@ -1,0 +1,10 @@
+{
+  "model": "dip_line",
+  "version": "dry_dip_train_D1_D2_L2",
+  "feature": "dry_dip",
+  "feature_column": "dip_969.63",
+  "trained_on": "D1, D2, L2",
+  "slope": 3999.8909743681975,
+  "intercept": 21.898310825477942,
+  "trained_date": "2026-12-10"
+}

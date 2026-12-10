@@ -1,19 +1,12 @@
 """
-Train the "pls" model on the dry-referenced dip spectrum, test it, and save it as a json file next to this script.
+Train the "pls" model on the dry-referenced dip spectrum, for every test in models/experiments.py,
+and save one json file per test next to this script (pls_<test>.json, e.g. pls_train_D1_L1.json).
 
-Reads the same csv files as the neural net (data/dnn_dataset, made by make_dnn_datasets.py), so both
-models get the same rows, inputs and split:
-  pls_train_D1_L1_D2_L2.json   trained on D1, L1, D2, L2 (most steps), tested on the left-out steps of all four
-  pls_train_D1_L1.json         trained on D1, L1, tested on D2, L2 (all steps)
-
-For each split:
-  1. choose the number of components: fit on the train rows only, score on the validation rows,
-     keep the smallest number within 10 % of the lowest validation error (model.COMPONENT_CHOICES).
-     The validation set is small (4-8 steps), so the exact minimum is partly noise: when more
-     components do not clearly help, the simpler model wins
-  2. refit with that number on train + validation, and score once on the test rows
-The test rows are never used to choose anything.
-The dry step (step 0) is never scored: with a dry reference it sits at ~0 by construction.
+For each test:
+  1. choose the number of components by cross-validation on the training rows (experiments.FOLDS):
+     the fewest components within 10 % of the best cross-validation RMSE
+  2. fit with that number on all training rows, and score once on the test rows
+The test rows are never used to choose anything. The dry step is never scored.
 
 Run from the repo folder: python models/pls/train.py
 """
@@ -22,33 +15,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-
 MODEL_FOLDER = Path(__file__).resolve().parent
-REPO_FOLDER = MODEL_FOLDER.parent.parent
-sys.path.insert(0, str(REPO_FOLDER))     # so "models" can be imported
+sys.path.insert(0, str(MODEL_FOLDER.parent.parent))     # repo folder, so "models" can be imported
+from models import experiments
 from models.pls import model
-
-DATASET_FOLDER = REPO_FOLDER / "data" / "dnn_dataset"
-SPLITS = {
-    "train_D1_L1_D2_L2": "dip_spectrum_split_steps.csv",
-    "train_D1_L1": "dip_spectrum_split_run.csv",
-}
-DRY_STEP = 0
-WITHIN_BEST = 0.10    # take the fewest components whose validation RMSE is within 10 % of the best
-
-
-def rmse(true, estimated):
-    return np.sqrt(np.mean((estimated - true) ** 2))
-
-
-def score(name, true, estimated):
-    """One line: how well the estimates match."""
-    error = estimated - true
-    right = (estimated > model.WET_THRESHOLD_PCT) == (true > model.WET_THRESHOLD_PCT)
-    print(f"  {name:<32} {len(true):>3} shots   RMSE {rmse(true, estimated):5.1f} %   "
-          f"bias {error.mean():+5.1f} %   wet/dry right {100 * right.mean():3.0f} %")
 
 
 def estimate(X, fitted):
@@ -57,60 +27,47 @@ def estimate(X, fitted):
 
 
 def main():
-    for split_name, file_name in SPLITS.items():
-        data = pd.read_csv(DATASET_FOLDER / file_name, dtype={"image": str})
-        band_columns = [column for column in data.columns if column.startswith("dip_")]
-        wavelengths = np.array([float(column[len("dip_"):]) for column in band_columns])
-        X = data[band_columns].values
-        y = data["moisture_wb_pct"].values
-        scored = (data["step"] != DRY_STEP).values
-        train = (data["split"] == "train").values
-        validation = (data["split"] == "validation").values
-        test = (data["split"] == "test").values
+    data, band_columns = experiments.load_data()
+    wavelengths = experiments.band_wavelengths(band_columns)
+    X_all, y_all = data[band_columns].values, data["moisture_wb_pct"].values
+    print(f"{len(data)} images, {len(band_columns)} bands {wavelengths[0]:.0f}-{wavelengths[-1]:.0f} nm, "
+          f"folds: {experiments.FOLDS}")
 
-        print(f"\nModel pls_{split_name}: {file_name}, {len(band_columns)} bands "
-              f"{wavelengths[0]:.0f}-{wavelengths[-1]:.0f} nm")
+    for test_name, (train_rows, test_rows) in experiments.tests(data).items():
+        train_data = data[train_rows].reset_index(drop=True)
+        X, y = X_all[train_rows], y_all[train_rows]
 
-        # 1. Choose the number of components on the validation rows
-        print(f"  choosing components: fit on {train.sum()} train shots, "
-              f"score on {(validation & scored).sum()} validation shots")
-        validation_rmse = {}
+        # 1. Number of components by cross-validation on the training rows
+        cv_rmse = {}
         for components in model.COMPONENT_CHOICES:
-            fitted = model.fit(X[train], y[train], components)
-            validation_rmse[components] = rmse(y[validation & scored], estimate(X[validation & scored], fitted))
-            print(f"    {components} components: validation RMSE {validation_rmse[components]:5.1f} %")
-        best = min(validation_rmse.values())
-        components = min(k for k, value in validation_rmse.items() if value <= best * (1 + WITHIN_BEST))
-        print(f"  -> {components} components (fewest within {WITHIN_BEST:.0%} of the best, {best:.1f} %)")
+            cv_rmse[components] = experiments.cross_validation_rmse(
+                lambda X_fit, y_fit, X_check: estimate(X_check, model.fit(X_fit, y_fit, components)),
+                X, y, train_data)
+        best = min(cv_rmse.values())
+        components = min(k for k, value in cv_rmse.items() if value <= best * (1 + experiments.WITHIN_BEST))
 
-        # 2. Refit on train + validation, score once on test
-        fit_rows = train | validation
-        x_mean, y_mean, weights = model.fit(X[fit_rows], y[fit_rows], components)
-        estimated = estimate(X, (x_mean, y_mean, weights))
-        print(f"  final fit on {fit_rows.sum()} shots (train + validation)")
-        score("fitted shots (not a test)", y[fit_rows & scored], estimated[fit_rows & scored])
-        score("test", y[test & scored], estimated[test & scored])
-        for series in sorted(data.loc[test, "series"].unique()):
-            in_series = (data["series"] == series).values
-            score(f"  test, {series}", y[test & scored & in_series], estimated[test & scored & in_series])
+        # 2. Fit on all training rows, score on the test rows
+        x_mean, y_mean, weights = model.fit(X, y, components)
+        estimated = estimate(X_all, (x_mean, y_mean, weights))
+        print(f"\npls_{test_name}: {train_rows.sum()} training images, cross-validation RMSE "
+              + ", ".join(f"{k}: {v:.1f}" for k, v in cv_rmse.items()) + f" -> {components} components")
+        experiments.print_test_scores(data, test_rows, estimated)
 
         trained = {
             "model": "pls",
-            "version": split_name,
+            "version": test_name,
+            "trained_on": experiments.trained_on(test_name),
             "components": components,
-            "validation_rmse": {str(k): round(v, 2) for k, v in validation_rmse.items()},
+            "folds": experiments.FOLDS,
+            "cross_validation_rmse": {str(k): round(v, 2) for k, v in cv_rmse.items()},
             "line_nm": [model.LINE_LEFT_NM, model.LINE_RIGHT_NM],
             "wavelengths_nm": wavelengths.tolist(),
             "x_mean": x_mean.tolist(),
             "y_mean": float(y_mean),
             "weights": weights.tolist(),
-            "dataset": file_name,
-            "trained_on_series": sorted(data.loc[fit_rows, "series"].unique().tolist()),
             "trained_date": str(date.today()),
         }
-        model_file = MODEL_FOLDER / f"pls_{split_name}.json"
-        model_file.write_text(json.dumps(trained, indent=2))
-        print(f"  saved {model_file.name}")
+        (MODEL_FOLDER / f"pls_{test_name}.json").write_text(json.dumps(trained, indent=2))
 
 
 if __name__ == "__main__":
