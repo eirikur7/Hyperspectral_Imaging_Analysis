@@ -1,6 +1,7 @@
 """
-Train the "svr" model (RBF kernel) on the dry-referenced dip spectrum, for every test in models/experiments.py,
-and save one json file per test next to this script (svr_<test>.json, e.g. svr_train_D1_L1.json).
+Train the "svr" model (RBF kernel) for every test in models/experiments.py and both inputs (experiments.INPUTS),
+and save one json file per test next to this script: svr_<test>.json on the dry-referenced dip spectrum
+(e.g. svr_train_D1_L1.json), svr_shoulder_<test>.json on the shoulder spectrum (no dry reference).
 
 For each test:
   1. choose gamma, C and epsilon by cross-validation on the training rows (experiments.FOLDS)
@@ -39,10 +40,15 @@ def make_svr(gamma, C, epsilon):
 
 
 def main():
-    data, band_columns = experiments.load_data()
+    for input in experiments.INPUTS:
+        train(input)
+
+
+def train(input):
+    data, band_columns = experiments.load_data(input)
     wavelengths = experiments.band_wavelengths(band_columns)
     X_all, y_all = data[band_columns].values, data["moisture_wb_pct"].values
-    print(f"{len(data)} images, {len(band_columns)} bands, folds: {experiments.FOLDS}")
+    print(f"\n===== input: {input}, {len(data)} images, {len(band_columns)} bands, folds: {experiments.FOLDS}")
 
     for test_name, (train_rows, test_rows) in experiments.tests(data).items():
         train_data = data[train_rows].reset_index(drop=True)
@@ -67,6 +73,7 @@ def main():
         trained = {
             "model": "svr",
             "version": test_name,
+            "input": input,
             "trained_on": experiments.trained_on(test_name),
             "gamma": float(chosen["gamma"]),
             "C": float(chosen["C"]),
@@ -86,11 +93,12 @@ def main():
         estimated = model.estimate(trained, X_all)
         assert np.allclose(estimated, svr.predict(X_all), atol=1e-6), "json model differs from scikit-learn"
 
-        print(f"\nsvr_{test_name}: {train_rows.sum()} training images, best cross-validation RMSE {best:.1f}, "
+        name = experiments.model_name("svr", input, test_name)
+        print(f"\n{name}: {train_rows.sum()} training images, best cross-validation RMSE {best:.1f}, "
               f"chosen gamma {chosen['gamma']}, C {chosen['C']:.0f}, epsilon {chosen['epsilon']} "
               f"(cross-validation RMSE {chosen['cv_rmse']:.1f}), {len(regressor.support_)} support vectors")
         experiments.print_test_scores(data, test_rows, estimated)
-        (MODEL_FOLDER / f"svr_{test_name}.json").write_text(json.dumps(trained, indent=1))
+        (MODEL_FOLDER / f"{name}.json").write_text(json.dumps(trained, indent=1))
 
 
 if __name__ == "__main__":

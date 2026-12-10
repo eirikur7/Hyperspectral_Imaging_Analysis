@@ -1,6 +1,7 @@
 {
  "model": "svr",
  "version": "train_D1_D2_L2",
+ "input": "dry_reference",
  "trained_on": "D1, D2, L2",
  "gamma": 0.03,
  "C": 1000.0,

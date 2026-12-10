@@ -1,73 +1,104 @@
 """
-Live moisture pipeline: one image goes in line by line, like a line camera above a conveyor.
-For every line: get the line's spectrum -> model -> moisture (%) and wet/dry -> show.
-Switch model: change the import and MODEL_FILE below (dip_line or dnn_01). Type another image number in the window to run it.
+Live moisture pipeline: a moisture series moves under the camera on a belt, wettest first, like the product in a dryer.
+The camera reads one line at a time. For every line: spectrum -> model input -> moisture (%) and wet/dry -> show.
+The estimate shown is of the last AVERAGE_LINES lines together (their reflectance averaged first): a single line is noisy.
+
+The belt comes from data/demo/conveyor_<series>.npz (made once by scripts/make_demo_cache.py from the raw images),
+so no raw image is loaded here. The model runs live on every line.
+Switch model: change MODEL_FILE (a pls or svr json; the json says whether it needs the dry reference).
 """
-import math
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib import pyplot as plt
+from matplotlib.animation import FuncAnimation
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))   # so "helpers" and "models" can be imported
-from helpers import capture_log, hsi_lines, hsi_loading, hsi_rois
-from helpers.live_window import LiveWindow
-from models.dnn_01 import model          # or: from models.dip_line import model
+REPO_FOLDER = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO_FOLDER))   # so "helpers" and "models" can be imported
+from helpers.conveyor_window import ConveyorWindow
+from models.dip_line.model import WET_THRESHOLD_PCT
+from models.pls import model as pls
+from models.svr import model as svr
 
-MODEL_FILE = Path(__file__).resolve().parent / "models" / "dip_line" / "dip_line_both.json"   # or dip_line_L1.json
-START_IMAGE = None     # e.g. "183" to run an image right away; None waits for one to be typed
-MIN_LINE_FILL = 0.5     # skip lines with fewer circle pixels than half the longest line (circle edges)
-
-
-def true_moisture(image):
-    """Moisture from the capture log, or None if the image is not in a moisture series (e.g. the banana)."""
-    log = capture_log.load_capture_log().set_index("image")
-    if image in log.index and not math.isnan(log.loc[image, "moisture_wb_pct"]):
-        return log.loc[image, "moisture_wb_pct"]
-    return None
+CONVEYOR_FILE = REPO_FOLDER / "data" / "demo" / "conveyor_D1.npz"
+MODEL_FILE = REPO_FOLDER / "models" / "pls" / "pls_shoulder_train_L1_D2_L2.json"   # trained without D1
+AVERAGE_LINES = 15        # estimate from the last 15 lines together
+LINES_PER_SECOND = 20     # belt speed
+FRAMES_PER_SECOND = 12    # screen updates; lower = lighter
 
 
-def series_label(image):
-    """E.g. "D1 (dark), step 4", or None if the image is not in a moisture series."""
-    log = capture_log.load_capture_log().set_index("image")
-    if image not in log.index or not isinstance(log.loc[image, "series"], str):
-        return None
-    names = {"D1": "dark", "L1": "light"}
-    series = log.loc[image, "series"]
-    return f"{series} ({names.get(series, '')}), step {int(log.loc[image, 'step'])}"
-
-
-def can_run(image, window):
-    if image not in hsi_loading.list_raw_images():
-        window.message(f"Image {image}: no raw image in data/images_raw")
-        return False
-    if not hsi_rois.has_rois(image):
-        window.message(f"Image {image}: no ROIs yet, draw them with scripts/draw_rois.py")
-        return False
-    return True
+def estimate(model, x):
+    """Moisture from model inputs x (n, bands)."""
+    if model["model"] == "pls":
+        return model["y_mean"] + (x - np.array(model["x_mean"])) @ np.array(model["weights"])
+    if model["model"] == "svr":
+        return svr.estimate(model, x)
+    raise ValueError(f"unknown model {model['model']!r}")
 
 
 def main():
-    trained_model = model.load(MODEL_FILE)
-    window = LiveWindow(model.WET_THRESHOLD_PCT, MODEL_FILE.stem)
+    conveyor = dict(np.load(CONVEYOR_FILE))
+    model = pls.load(MODEL_FILE)
+    reflectance, wavelengths, dry = conveyor["reflectance"], conveyor["wavelengths"], conveyor["dry_reflectance"]
+    n_lines = len(reflectance)
 
-    image = START_IMAGE
-    if image is None:
-        window.message("Type an image number below and press Enter")
-        image = window.wait_for_image()
-    while image is not None:
-        if can_run(image, window):
-            lines = hsi_lines.circle_lines(image, MIN_LINE_FILL)
-            window.start_image(image, lines, true_moisture(image), series_label(image))
+    def model_input(spectra):
+        return pls.model_input(model, spectra, wavelengths, dry)
 
-            # The conveyor: one line at a time
-            for number, reflectance in enumerate(lines["reflectance"]):
-                moisture, wet = model.predict(trained_model, reflectance, lines["wavelengths"])
-                window.show_line(number, reflectance, moisture, wet)
-                if window.requested_image:      # the user asked for another image
-                    break
+    # Fixed y range for the input plot, from a quick look at every 20th line
+    sample = model_input(reflectance[::20])
+    spread = np.abs(sample).max()
+    uses_shoulder = model.get("input", "dry_reference") == "shoulder"
 
-        image = window.wait_for_image()
+    model_text = (f"model: {MODEL_FILE.stem} (trained on {model['trained_on']}; "
+                  f"{'no dry reference' if uses_shoulder else 'dry reference of ' + str(conveyor['series'])})    "
+                  f"average of {AVERAGE_LINES} lines")
+    window = ConveyorWindow(conveyor, WET_THRESHOLD_PCT, model_text, np.array(model["wavelengths_nm"]),
+                            (-0.3 * spread, 1.1 * spread),
+                            "1 - R / shoulder curve" if uses_shoulder else "absorbance gained since dry")
+
+    single = np.full(n_lines, np.nan)
+    mean = np.full(n_lines, np.nan)
+    state = {"next": 0, "paused": False, "budget": 0.0}
+    lines_per_frame = LINES_PER_SECOND / FRAMES_PER_SECOND
+
+    def step(_frame):
+        if state["paused"] or state["next"] >= n_lines:
+            return window.animated
+        state["budget"] += lines_per_frame
+        first = state["next"]
+        last = min(first + int(state["budget"]), n_lines) - 1
+        if last < first:
+            return window.animated
+        state["budget"] -= last - first + 1
+
+        # The pipeline, line by line: single line, and the last AVERAGE_LINES lines together
+        for line in range(first, last + 1):
+            single[line] = estimate(model, model_input(reflectance[line:line + 1]))[0]
+            averaged = reflectance[max(0, line - AVERAGE_LINES + 1):line + 1].mean(axis=0, keepdims=True)
+            x = model_input(averaged)
+            mean[line] = estimate(model, x)[0]
+        state["next"] = last + 1
+
+        image = conveyor["image_of_line"][last]
+        image_text = (f"{conveyor['series']}, image {conveyor['images'][image]} (step {conveyor['steps'][image]})    "
+                      f"true moisture {conveyor['true_moisture'][last]:.1f} %")
+        return window.show(first, last, image_text, single, mean, x[0])
+
+    def on_key(event):
+        if event.key == " ":
+            state["paused"] = not state["paused"]
+        elif event.key == "r":
+            single[:], mean[:] = np.nan, np.nan
+            state.update(next=0, budget=0.0)
+            window.reset()
+
+    window.figure.canvas.mpl_connect("key_press_event", on_key)
+    animation = FuncAnimation(window.figure, step, interval=1000 / FRAMES_PER_SECOND, blit=True,
+                              cache_frame_data=False)
+    plt.show()
+    return animation
 
 
 if __name__ == "__main__":
