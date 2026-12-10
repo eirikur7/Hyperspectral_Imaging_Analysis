@@ -9,7 +9,7 @@ from matplotlib import colormaps
 from matplotlib.colors import Normalize
 
 MOISTURE_AXIS = (0, 80)              # % moisture: y axis and colour scale
-VISIBLE_LINES = 420                  # width of the conveyor view, in scan lines
+VISIBLE_LINES = 560                  # width of the conveyor view, in scan lines
 WET_COLOR, DRY_COLOR, SCAN_COLOR = "#4ea8de", "#e07a5f", "#7cfc9a"
 COLOR_ALPHA = 0.65                   # how strongly a scanned line is coloured by its moisture
 
@@ -36,8 +36,8 @@ class ConveyorWindow:
 
         self.figure = plt.figure(figsize=(13, 7.2), dpi=80)
         self.figure.canvas.manager.set_window_title("Moisture pipeline")
-        grid = self.figure.add_gridspec(3, 2, left=0.06, right=0.97, top=0.97, bottom=0.08, hspace=0.45,
-                                        wspace=0.18, height_ratios=[0.35, 1.25, 1.6], width_ratios=[1.6, 1])
+        grid = self.figure.add_gridspec(3, 2, left=0.06, right=0.97, top=0.98, bottom=0.12, hspace=0.42,
+                                        wspace=0.18, height_ratios=[0.45, 1.7, 1.4], width_ratios=[1.6, 1])
         self.text_axes = self.figure.add_subplot(grid[0, :])
         self.conveyor_axes = self.figure.add_subplot(grid[1, :])
         self.moisture_axes = self.figure.add_subplot(grid[2, 0])
@@ -46,14 +46,15 @@ class ConveyorWindow:
         # Text row: what is on the belt (left), the estimate (right)
         axes = self.text_axes
         axes.axis("off")
-        self.title = axes.text(0, 0.5, "", fontsize=15, weight="bold", va="center", animated=True)
-        self.readout = axes.text(1, 0.5, "", fontsize=22, weight="bold", va="center", ha="right", animated=True)
+        self.title = axes.text(0, 0.7, "", fontsize=15, weight="bold", va="center", animated=True)
+        self.readout = axes.text(1, 0.7, "", fontsize=22, weight="bold", va="center", ha="right", animated=True)
+        self.error_text = axes.text(1, 0.1, "", fontsize=13, va="center", ha="right", color="0.85", animated=True)
         self.figure.text(0.06, 0.015, f"{model_text}    wet above {self.threshold:.0f} %    "
                          "space: pause    r: restart", color="0.6", fontsize=10)
 
         # Conveyor: the belt moves left, the camera's scan line stays in the middle
         axes = self.conveyor_axes
-        self.belt = axes.imshow(self.view(0), interpolation="nearest", aspect="auto", animated=True)
+        self.belt = axes.imshow(self.view(0), interpolation="nearest", aspect="equal", animated=True)
         axes.axvline(VISIBLE_LINES // 2, color=SCAN_COLOR, linewidth=2)
         axes.set_title("The belt moves left under the camera's scan line: scanned lines are coloured by moisture",
                        fontsize=11)
@@ -76,7 +77,7 @@ class ConveyorWindow:
         axes.set_ylim(*MOISTURE_AXIS)
         axes.set_xlabel("scan line")
         axes.set_ylabel("moisture (%)")
-        axes.legend(fontsize=9, loc="upper right")
+        axes.legend(fontsize=9, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3, frameon=False)
         axes.grid(alpha=0.15)
 
         # Model input of the current (averaged) lines
@@ -91,7 +92,7 @@ class ConveyorWindow:
         axes.set_title("What the model gets", fontsize=11)
         axes.grid(alpha=0.15)
 
-        self.animated = [self.title, self.readout, self.belt, self.single_points, self.true_curve,
+        self.animated = [self.title, self.readout, self.error_text, self.belt, self.single_points, self.true_curve,
                          self.mean_curve, self.input_curve]
 
     def view(self, line):
@@ -101,11 +102,15 @@ class ConveyorWindow:
 
     def reset(self):
         self.coloured[:] = self.strip
+        self.readout.set_text("")
+        self.error_text.set_text("")
 
     def show(self, first, line, image_text, single, mean, x):
         """Draw the state after scan lines first..line (the lines of this frame). single, mean: estimates
         of all lines so far (arrays); x: the model input of the current averaged lines."""
         for scanned in range(first, line + 1):       # colour the new lines by the averaged estimate
+            if np.isnan(mean[scanned]):
+                continue                             # no estimate yet for this line
             column = scanned + self.margin
             rgba = np.array(self.colormap(self.color_scale(mean[scanned]))[:3])
             on_material = self.mask[:, column]
@@ -119,8 +124,15 @@ class ConveyorWindow:
         self.true_curve.set_data(so_far, self.true_moisture[:line + 1])
         self.input_curve.set_ydata(x)
 
-        wet = mean[line] > self.threshold
         self.title.set_text(image_text)
-        self.readout.set_text(f"{mean[line]:.0f} %  {'WET' if wet else 'DRY'}")
+        estimated = np.flatnonzero(np.isfinite(mean[:line + 1]))
+        if len(estimated) == 0:
+            return self.animated
+        error = mean[estimated] - self.true_moisture[estimated]
+        self.error_text.set_text(f"average error so far {np.abs(error).mean():.1f} percentage points    "
+                                 f"reads on average {abs(error.mean()):.1f} too {'wet' if error.mean() > 0 else 'dry'}")
+        latest = mean[estimated[-1]]
+        wet = latest > self.threshold
+        self.readout.set_text(f"{latest:.0f} %  {'WET' if wet else 'DRY'}")
         self.readout.set_color(WET_COLOR if wet else DRY_COLOR)
         return self.animated

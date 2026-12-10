@@ -1,5 +1,5 @@
 """
-Make the conveyor of the live demo (main.py): one moisture series, one image per step, wettest first,
+Make the conveyor of the live demo (main.py): one moisture series, up to SHOTS_PER_STEP images per step, wettest first,
 cut into its scan lines. Reads the raw images once and saves everything main.py needs in one small file,
 so the demo itself never loads a raw image (data/demo/conveyor_<series>.npz, a few MB, kept in git).
 
@@ -23,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # so "helpers"
 from helpers import capture_log, hsi_lines, hsi_loading, hsi_rois
 
 SERIES = "D1"           # the sample on the conveyor
-MIN_LINE_FILL = 0.5     # as main.py used to: skip the circle edges
+SHOTS_PER_STEP = 2      # images per step (fewer where fewer are usable for both inputs)
+MIN_LINE_FILL = 0.8     # skip the circle edges: lines shorter than 80 % of the longest (noisy, partly over the rim)
 DRY_STEP = 0
 
 REPO_FOLDER = hsi_loading.REPO_FOLDER
@@ -34,11 +35,11 @@ OUTPUT_FILE = REPO_FOLDER / "data" / "demo" / f"conveyor_{SERIES}.npz"
 
 
 def conveyor_images():
-    """One image per step that both inputs can use, wettest (highest step) first."""
+    """Up to SHOTS_PER_STEP images per step that both inputs can use, wettest (highest step) first."""
     tables = [pd.read_csv(file, dtype={"image": str}) for file in DATASETS]
     rows = tables[0][(tables[0]["series"] == SERIES) & tables[0]["image"].isin(tables[1]["image"])]
-    first_per_step = rows.sort_values("image").groupby("step").first().reset_index()
-    return first_per_step.sort_values("step", ascending=False)
+    chosen = rows.sort_values("image").groupby("step").head(SHOTS_PER_STEP)
+    return chosen.sort_values(["step", "image"], ascending=[False, True])
 
 
 def dry_reference():

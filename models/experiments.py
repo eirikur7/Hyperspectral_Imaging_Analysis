@@ -39,9 +39,11 @@ SPECTRA_FILE = REPO_FOLDER / "data" / "images_parsed" / "spectra.csv"
 SAMPLES = ["D1", "L1", "D2", "L2"]
 DRY_STEP = 0
 
-# How the training rows are split into cross-validation folds. Must match the neural net (still to check):
+# How the training rows are split into cross-validation folds:
 #   "by_step":   5 folds, all shots of a step stay together, every fold has steps from every sample
-#   "by_sample": one sample per fold: fit on the others, check on that one
+#   "by_sample": one sample per fold: fit on the others, check on that one (as the neural net: 4 folds by series)
+# by_step for PLS and SVR: with three training samples, by_sample leaves a whole sample (often its session partner)
+# out of every fold, so the cross-validation mostly measures the session offset and picks too simple a model.
 FOLDS = "by_step"
 N_FOLDS_BY_STEP = 5
 WITHIN_BEST = 0.10    # choose the simplest setting whose cross-validation RMSE is within 10 % of the best
