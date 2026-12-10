@@ -21,6 +21,10 @@ VALIDATION_STEPS = {"D1": [4, 9], "L1": [6, 11], "D2": [5, 15], "L2": [4, 14]}
 RUN_1 = ["D1", "L1"]
 RUN_2 = ["D2", "L2"]
 
+# Split 3, never-seen sample (as models/experiments.py train_D1_D2_L2): train on three samples (validation steps as
+# above), test on all of the fourth
+TEST_SAMPLE = "L1"
+
 # Always in every csv (the network config chooses which columns are inputs and output)
 INFO_COLUMNS = ["image", "series", "step"]
 OUTPUT_COLUMN = "moisture_wb_pct"
@@ -69,6 +73,14 @@ def split_by_run(series, step):
     return "train"
 
 
+def split_by_test_sample(series, step):
+    if series == TEST_SAMPLE:
+        return "test"
+    if step in VALIDATION_STEPS.get(series, []):
+        return "validation"
+    return "train"
+
+
 def write_dataset(file_name, input_columns, split_function, source=None):
     source = table if source is None else source    # the table the rows come from
     dataset = source[INFO_COLUMNS + input_columns + [OUTPUT_COLUMN]].copy()
@@ -88,3 +100,5 @@ write_dataset("shoulder_dip_split_steps.csv", ["shoulder_dip"], split_by_steps, 
 write_dataset("shoulder_dip_split_run.csv", ["shoulder_dip"], split_by_run, shoulder_table)
 write_dataset("shoulder_spectrum_split_steps.csv", SHOULDER_SPECTRUM, split_by_steps, shoulder_table)
 write_dataset("shoulder_spectrum_split_run.csv", SHOULDER_SPECTRUM, split_by_run, shoulder_table)
+write_dataset("dip_spectrum_train_D1_D2_L2.csv", DIP_SPECTRUM, split_by_test_sample)
+write_dataset("shoulder_spectrum_train_D1_D2_L2.csv", SHOULDER_SPECTRUM, split_by_test_sample, shoulder_table)
