@@ -1,6 +1,6 @@
 """
 Makes the csv files for the neural network (trained in the other repo): one row per image.
-Choose which columns go in each csv at the bottom of the file. Run parse_dry_reference_dips.ipynb first.
+Choose which columns go in each csv at the bottom of the file. Run parse_dry_reference_dips.ipynb and scripts/parse_shoulder_dips.py first.
 """
 import sys
 from pathlib import Path
@@ -40,9 +40,16 @@ table = log.merge(ratio_fit, on="image").merge(absorbance_spectrum, on="image")
 table = table[table["usable"] & ~table["saturated"]]
 table["step"] = table["step"].astype(int)
 
+# Shoulder dips (no dry reference, works live): own saturation check, the shoulders 850-950 nm must also be unsaturated
+shoulder_dips = pd.read_csv(PARSED_FOLDER / "shoulder_dips_all.csv", dtype={"image": str})
+shoulder_dips = shoulder_dips[~shoulder_dips["saturated"]]
+shoulder_dips = shoulder_dips[["image"] + [column for column in shoulder_dips.columns if column.startswith("shoulder_")]]
+shoulder_table = table.drop(columns="saturated").merge(shoulder_dips, on="image")
+
 # Column groups to choose from
 DIP_SPECTRUM = [column for column in absorbance_spectrum.columns if column.startswith("dip_")]
 DIP_SPECTRUM = DIP_SPECTRUM[1:-1]    # leave out the two end bands: always 0 (the straight line goes through them)
+SHOULDER_SPECTRUM = [column for column in shoulder_dips.columns if column.startswith("shoulder_") and column != "shoulder_dip"]
 
 
 def split_by_steps(series, step):
@@ -61,8 +68,9 @@ def split_by_run(series, step):
     return "train"
 
 
-def write_dataset(file_name, input_columns, split_function):
-    dataset = table[INFO_COLUMNS + input_columns + [OUTPUT_COLUMN]].copy()
+def write_dataset(file_name, input_columns, split_function, source=None):
+    source = table if source is None else source    # the table the rows come from
+    dataset = source[INFO_COLUMNS + input_columns + [OUTPUT_COLUMN]].copy()
     dataset["split"] = [split_function(series, step) for series, step in zip(dataset["series"], dataset["step"])]
 
     dataset.to_csv(OUTPUT_FOLDER / file_name, index=False)
@@ -75,3 +83,7 @@ write_dataset("dip_spectrum_split_steps.csv", DIP_SPECTRUM, split_by_steps)
 write_dataset("dip_spectrum_split_run.csv", DIP_SPECTRUM, split_by_run)
 write_dataset("dip_ratio_fit_split_steps.csv", ["dip_ratio_fit"], split_by_steps)
 write_dataset("dip_ratio_fit_split_run.csv", ["dip_ratio_fit"], split_by_run)
+write_dataset("shoulder_dip_split_steps.csv", ["shoulder_dip"], split_by_steps, shoulder_table)
+write_dataset("shoulder_dip_split_run.csv", ["shoulder_dip"], split_by_run, shoulder_table)
+write_dataset("shoulder_spectrum_split_steps.csv", SHOULDER_SPECTRUM, split_by_steps, shoulder_table)
+write_dataset("shoulder_spectrum_split_run.csv", SHOULDER_SPECTRUM, split_by_run, shoulder_table)
