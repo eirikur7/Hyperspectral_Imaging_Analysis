@@ -18,7 +18,7 @@ import numpy as np
 
 from models.dip_line.model import WET_THRESHOLD_PCT     # one wet/dry limit for all models
 
-COMPONENT_CHOICES = [1, 2, 3, 4, 5]     # train.py picks the one with the lowest error on the validation steps
+COMPONENT_CHOICES = [1, 2, 3, 4, 5]     # train.py picks one by cross-validation (models/experiments.py)
 LINE_LEFT_NM = 930      # straight line between these two bands (same as parse_dry_reference_dips.ipynb)
 LINE_RIGHT_NM = 1000
 
