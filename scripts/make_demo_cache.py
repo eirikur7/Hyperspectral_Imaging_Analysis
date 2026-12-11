@@ -8,7 +8,7 @@ strip (the shoulder dip of every pixel, lightly smoothed). Plus the dry referenc
 
 Needs the raw images: data/images_raw/<image>/ or data/images_raw/zipped/<image>.zip (unzipped to a temp folder).
 Run from the repo folder: python scripts/make_demo_cache.py            (all conveyors)
-                          python scripts/make_demo_cache.py D1 banana  (only these)
+                          python scripts/make_demo_cache.py D1 banana_peel  (only these)
 """
 import json
 import sys
@@ -33,13 +33,17 @@ DIP_SMOOTHING_PIXELS = 2.0    # the per-pixel dip is noisy (~0.01): Gaussian smo
 
 # Test materials: (image, area in data/rois_test_areas.json or "circle", true moisture or None = from the log)
 BANANA_FLESH_PCT, BANANA_PEEL_PCT = 75.0, 90.0     # literature values (see report.md, banana and glass)
+# One belt per image: different shots of different things are not one belt.
+# dry_series L1: no dry banana ("compared with dry fish meal"); the glass shots are L1 step 12.
 MATERIALS = {
-    "banana": {"items": [("086", "banana_flesh", BANANA_FLESH_PCT), ("086", "banana_peel", BANANA_PEEL_PCT)],
-               "dry_series": "L1"},     # no dry banana: "compared with dry fish meal"
-    "glass": {"items": [("179", "circle", None), ("180", "clear_glass", None), ("180", "steamed_glass", None),
-                        ("181", "clear_glass", None), ("181", "glass_with_glare", None),
-                        ("181", "steamed_glass", None)],
-              "dry_series": "L1"},      # the glass shots are L1 step 12
+    "banana_flesh": {"items": [("086", "banana_flesh", BANANA_FLESH_PCT)], "dry_series": "L1"},
+    "banana_peel": {"items": [("086", "banana_peel", BANANA_PEEL_PCT)], "dry_series": "L1"},
+    "glass_179_circle": {"items": [("179", "circle", None)], "dry_series": "L1"},
+    "glass_180_clear": {"items": [("180", "clear_glass", None)], "dry_series": "L1"},
+    "glass_180_steamed": {"items": [("180", "steamed_glass", None)], "dry_series": "L1"},
+    "glass_181_clear": {"items": [("181", "clear_glass", None)], "dry_series": "L1"},
+    "glass_181_glare": {"items": [("181", "glass_with_glare", None)], "dry_series": "L1"},
+    "glass_181_steamed": {"items": [("181", "steamed_glass", None)], "dry_series": "L1"},
 }
 
 REPO_FOLDER = hsi_loading.REPO_FOLDER

@@ -1,0 +1,36 @@
+path: data/shoulder_spectrum_split_steps.csv
+inputs:
+- dip_932.74
+- dip_935.81
+- dip_938.88
+- dip_941.95
+- dip_945.02
+- dip_948.10
+- dip_951.17
+- dip_954.24
+- dip_957.32
+- dip_960.40
+- dip_963.47
+- dip_966.55
+- dip_969.63
+- dip_972.71
+- dip_975.79
+- dip_978.88
+- dip_981.96
+- dip_985.05
+- dip_988.13
+- dip_991.22
+- dip_994.31
+- dip_997.40
+outputs:
+- moisture_wb_pct
+split:
+  train: 0.7
+  validation: 0.15
+  test: 0.15
+  seed: 42
+split_column: split
+cross_validation:
+  folds: 4
+  group_columns:
+  - series

@@ -67,7 +67,7 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.conveyor_box.setCurrentText(start_conveyor)
         self.conveyor_box.currentTextChanged.connect(self.load_conveyor)
 
-        self.play_button = QtWidgets.QPushButton("Pause")
+        self.play_button = QtWidgets.QPushButton("Play")
         self.play_button.clicked.connect(self.toggle_play)
         self.restart_button = QtWidgets.QPushButton("Restart")
         self.restart_button.clicked.connect(self.restart)
@@ -87,13 +87,13 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.average_box.valueChanged.connect(self.recompute_averaged)
 
         self.view_box = QtWidgets.QComboBox()
-        self.view_box.addItems(["Dip strength (per pixel)", "Picture"] + [f"Moisture: {e['label']}" for e in self.entries])
+        self.view_box.addItems(["Dip strength (per line)", "Picture"] + [f"Moisture: {e['label']}" for e in self.entries])
         self.view_box.currentIndexChanged.connect(self.rebuild_belt_colours)
 
-        self.never_seen_box = QtWidgets.QCheckBox("Only models that never saw this series")
-        self.never_seen_box.setToolTip("Swaps each model trained on all four samples for the one trained on the other\n"
-                                       "three (only for D1, L1, D2, L2; the neural nets have one version each)")
-        self.never_seen_box.toggled.connect(self.recompute_all)
+        self.dry_box = QtWidgets.QCheckBox("Dry reference")
+        self.dry_box.setToolTip("Off: models on the shoulder dip spectrum (no dry reference, works live)\n"
+                                "On: the same models trained on the dip spectrum against a dry reference")
+        self.dry_box.toggled.connect(self.recompute_all)
         self.single_box = QtWidgets.QCheckBox("Single lines")
         self.single_box.setToolTip("Also draw the estimate of each line on its own (noisy)")
         self.single_box.toggled.connect(self.update_curves)
@@ -103,7 +103,7 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.timeline_label = QtWidgets.QLabel()
         self.timeline_label.setFixedWidth(120)
 
-        for widget in (self.play_button, self.restart_button, self.speed_slider, self.never_seen_box,
+        for widget in (self.play_button, self.restart_button, self.speed_slider, self.dry_box,
                        self.single_box, self.timeline, self.conveyor_box, self.view_box):
             widget.setFocusPolicy(QtCore.Qt.NoFocus)     # keys go to the shortcuts (space, r, arrows)
 
@@ -120,7 +120,7 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.belt_box.addItem(self.belt_image)
         self.scan_line = pg.InfiniteLine(VISIBLE_LINES // 2, angle=90, pen=pg.mkPen(SCAN_COLOUR, width=2))
         self.belt_box.addItem(self.scan_line)
-        self.colour_bar = pg.ColorBarItem(values=DIP_COLOUR_SCALE, colorMap="inferno", interactive=False, width=14)
+        self.colour_bar = pg.ColorBarItem(values=DIP_COLOUR_SCALE, colorMap="viridis", interactive=False, width=14)
         self.graphics.addItem(self.colour_bar, row=0, col=2)
 
         # Moisture of every line so far
@@ -136,7 +136,11 @@ class DemoWindow(QtWidgets.QMainWindow):
                         color="#aaa")
         plot.addItem(threshold)
         threshold.setZValue(20)
-        self.true_curve = self.fast_curve(plot, pg.mkPen(TRUE_COLOUR, width=1.5, style=QtCore.Qt.DashLine), "true")
+        # The true moisture: thick white, drawn over the model curves (under the cover)
+        self.true_edge = self.fast_curve(plot, pg.mkPen("#000000", width=7))     # dark edge around the white line
+        self.true_edge.setZValue(5)
+        self.true_curve = self.fast_curve(plot, pg.mkPen(TRUE_COLOUR, width=3.5), "true")
+        self.true_curve.setZValue(6)
         # The curves are drawn whole, once; this cover hides the part not scanned yet (moving it is all a frame does)
         self.future_cover = QtWidgets.QGraphicsRectItem()
         self.future_cover.setBrush(pg.mkBrush("#14161a"))
@@ -238,7 +242,7 @@ class DemoWindow(QtWidgets.QMainWindow):
         for label, widget in [("Belt:", self.conveyor_box), (None, self.play_button), (None, self.restart_button),
                               ("Speed:", self.speed_slider), (None, self.speed_label),
                               ("Average:", self.average_box), ("Colour the belt by:", self.view_box),
-                              (None, self.never_seen_box), (None, self.single_box)]:
+                              (None, self.dry_box), (None, self.single_box)]:
             if label:
                 controls.addWidget(QtWidgets.QLabel(label))
             controls.addWidget(widget)
@@ -303,13 +307,12 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.raw_strip[:, margin:margin + self.n] = conveyor["strip"]
         self.strip_mask = np.zeros((rows, self.n + 2 * margin), bool)
         self.strip_mask[:, margin:margin + self.n] = conveyor["mask"]
-        self.strip_dip = np.full((rows, self.n + 2 * margin), np.nan, np.float32)
-        self.strip_dip[:, margin:margin + self.n] = conveyor["dip"]
         self.margin = margin
         self.belt_box.setRange(xRange=(0, VISIBLE_LINES), yRange=(0, rows), padding=0)
 
         # Moisture plot: true curve, image boundaries
         self.true_curve.setData(self.lines, conveyor["true_moisture"])
+        self.true_edge.setData(self.lines, conveyor["true_moisture"])
         for line in self.boundary_lines:
             self.moisture_plot.removeItem(line)
         starts = np.flatnonzero(np.diff(conveyor["item_of_line"])) + 1
@@ -334,7 +337,7 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.status.showMessage(f"{name}: {self.n} scan lines, {len(conveyor['labels'])} "
                                 f"{'images' if conveyor['kind'] == 'series' else 'areas'}; dry reference from "
                                 f"{conveyor['dry_series']}", 8000)
-        self.restart()
+        self.restart(play=False)      # a new belt starts paused: space or Play to start
 
     def averaged_reflectance(self):
         """Each line averaged with the lines before it (across image changes, like a belt), from the cumulative sum."""
@@ -367,10 +370,14 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.update_input_range()
         self.rebuild_belt_colours()
 
+    def model_input(self):
+        return "dry_reference" if self.dry_box.isChecked() else "shoulder"
+
     def model(self, number):
-        """The loaded model of an entry for the current series (loaded once), or None if its file is missing."""
+        """The loaded model of an entry for the chosen input (loaded once), or None if its file is missing."""
         entry = self.entries[number]
-        path = model_file(entry, self.conveyor["name"], self.never_seen_box.isChecked())
+        input = self.model_input()
+        path = model_file(entry, input)
         if path not in self.loaded_models:
             if not path.exists():
                 self.loaded_models[path] = None
@@ -378,7 +385,7 @@ class DemoWindow(QtWidgets.QMainWindow):
                 if path.suffix == ".keras":
                     self.status.showMessage("loading the neural net (TensorFlow, takes a few seconds) ...")
                     QtWidgets.QApplication.processEvents()
-                self.loaded_models[path] = load(path, entry)
+                self.loaded_models[path] = load(path, entry, input)
                 self.loaded_models[path]["file"] = path
         return self.loaded_models[path]
 
@@ -420,7 +427,9 @@ class DemoWindow(QtWidgets.QMainWindow):
                 seen = "<span style='color:#e0a050'>saw this series in training</span>"
             else:
                 seen = "<span style='color:#7cc47c'>never saw this series</span>"
-            note.setText(f"{model['file'].stem}<br>trained on {model['trained_on']}  ·  {seen}{dry}")
+            file = model["file"]
+            file_name = f"{file.parent.parent.name} / {file.stem}" if file.suffix == ".keras" else file.stem
+            note.setText(f"{file_name}<br>trained on {model['trained_on']}  ·  {seen}{dry}")
 
     def on_model_ticked(self, number, shown):
         if self.conveyor is None:
@@ -467,15 +476,10 @@ class DemoWindow(QtWidgets.QMainWindow):
             return
         coloured = self.raw_strip.copy()
         index = self.view_box.currentIndex()
-        if index == 0:              # dip strength of every pixel
-            dip = self.strip_dip
-            on = self.strip_mask & np.isfinite(dip)
-            low, high = DIP_COLOUR_SCALE
-            colours = pg.colormap.get("inferno").getLookupTable(0, 1, 256, alpha=False)
-            level = np.clip((dip[on] - low) / (high - low) * 255, 0, 255).astype(int)
-            alpha = COLOUR_ALPHA["dip"]
-            coloured[on] = ((1 - alpha) * self.raw_strip[on] + alpha * colours[level]).astype(np.uint8)
-            self.colour_bar.setColorMap(pg.colormap.get("inferno"))
+        if index == 0:              # dip strength, one colour per line (averaged like the readout)
+            dip = self.averaged_inputs.get("shoulder_dip")
+            self.colour_lines(coloured, dip, DIP_COLOUR_SCALE, COLOUR_ALPHA["dip"])
+            self.colour_bar.setColorMap(pg.colormap.get("viridis"))
             self.colour_bar.setLevels(DIP_COLOUR_SCALE)
             self.colour_bar.axis.setLabel("dip strength (1 - R / shoulder curve, 960-980 nm)")
             self.colour_bar.show()
@@ -485,15 +489,7 @@ class DemoWindow(QtWidgets.QMainWindow):
                 self.compute_estimates(number)
             result = self.estimates.get(number)
             if result is not None:
-                colours = pg.colormap.get("viridis").getLookupTable(0, 1, 256, alpha=False)
-                low, high = MOISTURE_AXIS
-                level = np.clip((result["averaged"] - low) / (high - low) * 255, 0, 255).astype(int)
-                per_line = np.zeros((self.raw_strip.shape[1], 3))
-                per_line[self.margin:self.margin + self.n] = colours[level]
-                rows, columns = np.nonzero(self.strip_mask)
-                alpha = COLOUR_ALPHA["moisture"]
-                coloured[rows, columns] = ((1 - alpha) * self.raw_strip[rows, columns]
-                                           + alpha * per_line[columns]).astype(np.uint8)
+                self.colour_lines(coloured, result["averaged"], MOISTURE_AXIS, COLOUR_ALPHA["moisture"])
             self.colour_bar.setColorMap(pg.colormap.get("viridis"))
             self.colour_bar.setLevels(MOISTURE_AXIS)
             self.colour_bar.axis.setLabel("estimated moisture (%)")
@@ -502,6 +498,17 @@ class DemoWindow(QtWidgets.QMainWindow):
             self.colour_bar.hide()
         self.coloured_strip = coloured
         self.update_curves()
+
+    def colour_lines(self, coloured, values, scale, alpha):
+        """Colour the material of every line by its value (viridis: purple low/dry, yellow high/wet)."""
+        colours = pg.colormap.get("viridis").getLookupTable(0, 1, 256, alpha=False)
+        low, high = scale
+        level = np.clip((np.nan_to_num(values, nan=low) - low) / (high - low) * 255, 0, 255).astype(int)
+        per_line = np.zeros((self.raw_strip.shape[1], 3))
+        per_line[self.margin:self.margin + self.n] = colours[level]
+        rows, columns = np.nonzero(self.strip_mask)
+        coloured[rows, columns] = ((1 - alpha) * self.raw_strip[rows, columns]
+                                   + alpha * per_line[columns]).astype(np.uint8)
 
     # ------------------------------------------------------------------ playing
 
@@ -514,10 +521,10 @@ class DemoWindow(QtWidgets.QMainWindow):
         self.playing = not self.playing
         self.play_button.setText("Pause" if self.playing else "Play")
 
-    def restart(self):
+    def restart(self, play=True):
         self.position = -1.0
-        self.playing = True
-        self.play_button.setText("Pause")
+        self.playing = play
+        self.play_button.setText("Pause" if play else "Play")
         self.draw()
 
     def seek(self, line):

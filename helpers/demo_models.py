@@ -12,8 +12,6 @@ from models.pls import model as pls
 from models.svr import model as svr
 
 MODELS_FOLDER = Path(__file__).resolve().parent.parent / "models"
-SAMPLES = ["D1", "L1", "D2", "L2"]          # the series the models are trained on
-ALL_SAMPLES_TEST = "train_D1_L1_D2_L2"      # trained on all four (left-out steps held out)
 DIP_CENTER_NM = 970
 
 
@@ -44,19 +42,15 @@ class LineInputs:
         raise ValueError(f"unknown input {name!r}")
 
 
-def model_file(entry, conveyor_name, never_seen):
-    """The file of a model entry. "{train}" in the file name becomes the training set: all four samples, or,
-    with never_seen, the three samples without the one on the belt (if it is one of the four)."""
-    test = ALL_SAMPLES_TEST
-    if never_seen and conveyor_name in SAMPLES:
-        test = "train_" + "_".join(sample for sample in SAMPLES if sample != conveyor_name)
-    return MODELS_FOLDER / entry["file"].format(train=test)
+def model_file(entry, input):
+    """The file of a model entry for an input ("shoulder" or "dry_reference"), from main.py's MODELS."""
+    return MODELS_FOLDER / entry[input]
 
 
-def load(path, entry):
-    """A loaded model: a dict with "input", "trained_on" and estimate(inputs: LineInputs) -> moisture (n,)."""
+def load(path, entry, input):
+    """A loaded model: a dict with "uses", "trained_on" and estimate(inputs: LineInputs) -> moisture (n,)."""
     if path.suffix == ".keras":
-        return load_neural_net(path, entry)
+        return load_neural_net(path, entry, input)
     model = pls.load(path)
     input = model.get("input", "dry_reference")
     if model["model"] == "dip_line":
@@ -75,15 +69,14 @@ def load(path, entry):
     return model
 
 
-def load_neural_net(path, entry):
+def load_neural_net(path, entry, input):
     """A neural net from a run folder in models/dnn: the .keras file and the run's scalers.pkl.
-    Its input (shoulder or dry_reference) and training samples come from the entry in main.py."""
+    Its input (shoulder or dry_reference) is the one it is listed under in main.py; its training samples too."""
     import joblib
     import keras             # slow to import (TensorFlow): only when a neural net is first used
 
     scalers = joblib.load(path.parent.parent / "scalers.pkl")
     net = keras.models.load_model(path)
-    input = entry["input"]
 
     def estimate(inputs):
         z = (inputs.get(input) - scalers["inputs"].mean_) / scalers["inputs"].scale_
