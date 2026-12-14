@@ -1,0 +1,38 @@
+\section{Models and tests}
+\label{sec:models}
+
+\subsection{Four models}
+
+All four models map the dip spectrum $\mathbf{x}$ (22 values) to a moisture in percent. They range from one straight line to a neural network. More details and figures are in Appendix~\ref{app:models}.
+
+\paragraph{Dip line (baseline).} A straight line from the dip at a single band, 969.6~nm, to moisture: $M = a + b\,x_{970}$. It has no settings and shows what one band can do.
+
+\paragraph{PLS: partial least squares.} The 22 bands are strongly correlated, since neighbouring bands carry almost the same information. PLS \citep{wold2001} compresses them into a few weighted sums of bands, called components, chosen so that they follow moisture as closely as possible. A linear model is then fitted on these few numbers. The result is still linear in the input, $M = b_0 + \mathbf{w}^\top\mathbf{x}$, which makes PLS simple and stable with few samples, but it cannot follow a curved response. The number of components (1 to 5) is chosen by cross-validation; three were used on the full training set.
+
+\paragraph{SVR: support vector regression.} SVR \citep{smola2004} estimates moisture by comparing a new dip spectrum with the training spectra. With a radial basis function kernel, the similarity between two spectra is $k(\mathbf{x},\mathbf{x}_i) = \exp(-\gamma\lVert\mathbf{x}-\mathbf{x}_i\rVert^2)$, and the estimate is a weighted sum of similarities to a subset of the training spectra (the support vectors), $M = b + \sum_i \alpha_i\, k(\mathbf{x},\mathbf{x}_i)$. Three settings control it:
+\begin{itemize}
+    \item $\varepsilon$: errors smaller than this are ignored (a ``tube'' around the fit), which keeps the model from chasing noise;
+    \item $C$: how hard larger errors are penalised, trading a smooth fit against a close one;
+    \item $\gamma$: how far the influence of one training spectrum reaches; a large $\gamma$ gives a very local, wiggly model.
+\end{itemize}
+Unlike PLS, SVR can bend, for example to follow the flat response at low moisture (Fig.~\ref{fig:dipmethods}b). The bands are scaled to zero mean and unit variance, and the three settings are chosen from 100 combinations by cross-validation, taking the simplest within 10~\% of the best error.
+
+\paragraph{Neural network.} A small fully connected network: the 22 inputs pass through a few hidden layers, each a weighted sum followed by a non-linear function, to one output. It can learn any smooth shape, but with about a hundred training images it can also learn details that do not carry over. Its size and training settings were chosen with Optuna \citep{akiba2019}, which trains 50 networks with different settings and uses earlier results to propose new ones. Each candidate is scored by cross-validation with one series per fold, and the best is retrained on all training images. For held-out steps without a dry reference, the chosen network has four hidden layers of 179 units.
+
+\paragraph{Cross-validation.} In every cross-validation the images of one moisture step stay together, since repeated shots of a step are near copies and splitting them would leak. PLS and SVR use five folds of whole steps; the neural network uses whole series as folds.
+
+\subsection{How the models are tested}
+
+The models are tested on images they did not train on, in two ways (Fig.~\ref{fig:tests}):
+\begin{itemize}
+    \item \textbf{Held-out steps:} two to four steps of every series are held out and the model trains on the rest. The model has seen the same series under the same conditions, only not at these moistures.
+    \item \textbf{Held-out series:} a whole series is held out and the model trains on the other three. It has seen the same kind of material, but only under the other session's conditions. This is repeated for each of the four series and the errors averaged. It is closer to a real dryer, where conditions keep changing.
+\end{itemize}
+The dry step is never scored, since with a dry reference it is the reference itself. The main measure is the \textbf{mean absolute error (MAE)} in percentage points; we use RMSE only when comparing with papers that report it.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{test_layout}
+    \caption{The two tests. Each row is a series and each square a moisture step, from dry (left) to wet (right).}
+    \label{fig:tests}
+\end{figure}

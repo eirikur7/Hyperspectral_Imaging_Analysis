@@ -1,0 +1,97 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Main results}
+
+Figure~\ref{fig:results} and Table~\ref{tab:results} summarise all tests:
+\begin{itemize}
+    \item \textbf{Held-out steps:} all three learned models are off by 2.0 to 3.4 points on average, with or without a dry reference, well inside the 10-point target. The single-band dip line is clearly worse (7.0 and 9.3 points), so the extra bands matter.
+    \item \textbf{Held-out series:} every model gets worse. PLS and SVR stay at about 5 points with and without a dry reference. The neural network matches them with a dry reference (4.7) but not without one (6.7), worst with D1 held out (8.7). The dip line without a dry reference misses the target (12.7).
+    \item \textbf{Training on one session only:} trained on session 1 and tested on session 2, PLS is off by 7.8 points with a dry reference but by 26 points without one. The shoulder curve does not remove the session offset; the dry reference does.
+\end{itemize}
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{results_bars}
+    \caption{Average error in percentage points. Held-out series is the mean over the four series. The dashed line is the 10-point target.}
+    \label{fig:results}
+\end{figure}
+
+\begin{table}[htb]
+    \centering
+    \caption{Mean absolute error (percentage points) on test images. \emph{Series} is the mean of the four errors with D1, L1, D2 and L2 held out in turn; \emph{L1} is that series alone. Without a dry reference, shots saturated on the shoulders of the band cannot be used, so the two halves are scored on partly different images (held-out steps: 32 and 26 images).}
+    \label{tab:results}
+    \begin{tabular}{lcccccc}
+        \toprule
+        & \multicolumn{3}{c}{With dry reference} & \multicolumn{3}{c}{Without dry reference} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+        Model & Steps & Series & L1 & Steps & Series & L1 \\
+        \midrule
+        Dip line   & 7.0 & 8.1 & 5.2 & 9.3 & 12.7 & 9.4  \\
+        PLS        & 3.4 & 4.8 & 4.6 & 3.2 & 5.3  & 5.8  \\
+        SVR        & 2.5 & 4.9 & 6.8 & 2.5 & 5.1  & 10.4 \\
+        Neural net & 3.0 & 4.7 & 4.6 & 2.0 & 6.7  & 7.0  \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Figure~\ref{fig:predtrue} shows every test image for the realistic input (no dry reference). On held-out steps the points sit tightly on the diagonal. On held-out series they spread out, and each series tends to sit to one side: when held out, D1 is read too high and L1 too low by all three models. The errors are mostly offsets of a whole series, not random scatter.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{pred_vs_true}
+    \caption{Estimated against true moisture without a dry reference. Top: held-out steps. Bottom: held-out series, each point estimated by the model that did not see its series. Grey band: $\pm$10 points. MAE is the mean of the per-series errors, as in Table~\ref{tab:results}.}
+    \label{fig:predtrue}
+\end{figure}
+
+\subsection{The realistic case, step by step}
+
+Figure~\ref{fig:l1} shows one held-out series, L1, without a dry reference. All three models rise with moisture. SVR and the neural network read too low, especially at the dry end, but their curves are smooth. PLS is closest on average but jumps around at the wet end. For a dryer, following the trend matters more than the absolute level, since a steady offset could be calibrated away.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=0.62\textwidth]{l1_heldout}
+    \caption{Series L1, never seen in training, without a dry reference: mean estimate per step against true moisture. Grey band: $\pm$10 points.}
+    \label{fig:l1}
+\end{figure}
+
+\subsection{How the error fell during the project}
+
+\begin{table}[htb]
+    \centering
+    \caption{Error on unseen moisture steps over the project (RMSE, percentage points). The first three rows come from earlier evaluations on different splits; the last three share one input (no dry reference) and the same 26 test images.}
+    \label{tab:evolution}
+    \begin{tabular}{llc}
+        \toprule
+        Stage & Feature and model & RMSE \\
+        \midrule
+        Pitch           & $R_{900}/R_{970}$ ratio, linear & 21.9 \\
+        Demo 1          & Dip below straight line, linear & 14.0 \\
+        Dry reference   & Dip relative to dry, linear     & 8.1 \\
+        Demo 2          & Dip spectrum, PLS               & 4.2 \\
+        Demo 2          & Dip spectrum, SVR               & 3.4 \\
+        Demo 2          & Dip spectrum, neural net        & 2.9 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Table~\ref{tab:evolution} shows the main steps:
+\begin{enumerate}
+    \item The two-band index from the pitch was no better than guessing the mean moisture (about 21 points).
+    \item Measuring the dip below a straight line brought this to 14.0.
+    \item Comparing with a dry image was the largest single improvement, because it removes the offsets between samples and sessions.
+    \item Using the whole dip spectrum with learned models brought the error to 2.9--4.2 points, even without a dry reference.
+\end{enumerate}
+
+\subsection{Line-scan demonstration}
+
+To show how the method could run live, the demo program replays our images as if a line-scan camera were looking at material moving past. The Specim IQ builds its images one scan line at a time, so the images of a series can be joined into one long strip, wettest first, and read line by line (Fig.~\ref{fig:demo}). For each line the program averages the reflectance over the sample pixels, computes the dip spectrum without a dry reference, and passes it to the models. A single line is noisy, so the shown estimate averages the last 20 lines. At the 20~ms integration time of session 2 a real camera would deliver 50 lines per second. The belt is only a way to demonstrate the method; Héðinn's dryer has no belt (Section~\ref{sec:discussion}).
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{demo_02_D1_steps_heldout}
+    \caption{The line-scan demo after replaying series D1. Top: the strip, each scan line coloured by the strength of its water band (purple dry, yellow wet). Bottom left: estimated moisture per line for PLS, SVR and the neural network (coloured) against the true moisture (white steps). Bottom right: the spectrum of the current lines with the shoulder curve, and the resulting dip spectrum. Right: the current estimate of each model and its wet/dry call.}
+    \label{fig:demo}
+\end{figure}
+
+All three models follow the true moisture down the staircase, including the held-out steps near 41 and 21~\%. Line by line the estimates scatter by a few points around each step, from sensor noise and real texture in the material. Two weak spots show up. Near the 20~\% wet/dry limit this scatter flips the decision back and forth, and the driest step (6~\%) is read as 8 to 18~\%. These models had seen the other steps of D1 in training.

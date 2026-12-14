@@ -1,0 +1,42 @@
+\section{Side observations}
+\label{sec:observations}
+
+These are single tests on one or a few images. They are not results we can claim, but they point to what matters for a real installation.
+
+\subsection{The models are specific to the material}
+
+\begin{itemize}
+    \item \textbf{Coarse sample B1} (never in training). PLS trained on the four main series, with B1 compared with its own dry image, reads B1 far too wet, and more so the wetter it gets: at 69~\% it reads 105~\% (Fig.~\ref{fig:fail}, left). Its water band grows about 1.5 times as fast as in the other samples, possibly because of the larger particles.
+    \item \textbf{Banana} (about 75~\% water \citep{usda_banana}). Without a dry reference, the dip line reads 59~\% and PLS $-16$~\%. With a dry reference it is worse still (126 and $-102$~\%), since the banana can then only be compared with dry fish meal.
+\end{itemize}
+The models have learned what water looks like in \emph{this} material, not water in general. A new material, or perhaps a different particle size of the same material, needs its own training data.
+
+\begin{figure}[htb]
+    \centering
+    \begin{subfigure}[b]{0.42\textwidth}
+        \includegraphics[width=\textwidth]{fail_b1}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.54\textwidth}
+        \includegraphics[width=\textwidth]{fail_banana}
+    \end{subfigure}
+    \caption{Unseen materials. Left: coarse sample B1, mean PLS estimate per step against true moisture; grey band $\pm$10 points. Right: the banana test image.}
+    \label{fig:fail}
+\end{figure}
+
+\subsection{Glass, steam and glare}
+
+A camera in a dryer would likely look through a window, which may fog up. We imaged the wettest light sample (70~\%) under a glass plate, partly clear and partly misted by the sample's own steam, and once with a glare spot from a lamp (Fig.~\ref{fig:glass}). PLS without a dry reference:
+\begin{itemize}
+    \item \textbf{Clear glass:} 73 and 70~\%.
+    \item \textbf{Steamed glass:} 69 and 73~\%.
+    \item \textbf{Glare:} 53~\%, the only large miss.
+\end{itemize}
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{glass}
+    \caption{The same sample (true moisture 70~\%) under glass. Boxes in the images mark the areas read; the bars show the PLS estimate (no dry reference) for each area.}
+    \label{fig:glass}
+\end{figure}
+
+This fits the physics of Section~\ref{sec:physics}, though we have not tested it. The light that reaches the camera has travelled through a millimetre or two of material, so a thin film of condensed steam adds only a short extra path and changes the dip little. Glare is lamp light reflected straight off the glass: it never enters the material, carries no water band, and dilutes the dip, so the material looks drier. If this holds, a window is workable as long as the lamps are placed to avoid glare. More samples and moistures would be needed to confirm it.

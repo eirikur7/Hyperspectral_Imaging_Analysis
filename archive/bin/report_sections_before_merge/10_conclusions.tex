@@ -1,0 +1,22 @@
+\section{Conclusions and future work}
+\label{sec:conclusions}
+
+\paragraph{Conclusions.}
+\begin{itemize}
+    \item A silicon hyperspectral camera can see water in this material through the weak band at 970~nm, once the slope of the spectrum is removed.
+    \item On moisture steps the models have not seen, PLS, SVR and the neural network are off by 2.0 to 3.4 points on average, too close to rank them.
+    \item On a whole series left out of training the error grows to about 5 points for PLS and SVR and 5 to 7 points for the neural network. Without both sessions in training, or a dry reference, the models fail on a new session.
+    \item The models are specific to the material: a coarser sample and a banana are badly misread.
+\end{itemize}
+Moisture estimation for one material in a fixed lab setup is technically feasible. A system that holds up across setups, temperatures and batches of material is not yet shown.
+
+\paragraph{What we would do differently.} Keep the setup exactly the same between sessions, oven-dry part of each sample as a reference, and measure the starting moisture instead of assuming it.
+
+\paragraph{Future work.}
+\begin{itemize}
+    \item \textbf{More material:} many batches over days and seasons, to see how the models scale beyond two samples, and more steps near the dryer's operating point of 8 to 10~\%.
+    \item \textbf{Robust to the setup without a dry image:} a one-sample calibration at installation (Appendix~\ref{app:extra}) or training on many sessions.
+    \item \textbf{Temperature:} images of hot material, since temperature moves the water band.
+    \item \textbf{In the dryer:} cameras at several points along the dryer, or as a test tool to build a camera-free regulation model.
+    \item \textbf{Other sensors:} a SWIR camera for the strong water bands and for protein and fat, or a cheap filter camera with the few bands the models need.
+\end{itemize}

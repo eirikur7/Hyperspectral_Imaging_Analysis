@@ -1,0 +1,36 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Comparison with prior work}
+
+Our errors on held-out steps (2.0--3.4 points MAE, 2.9--4.2 points RMSE) are in the same range as the closest study, shrimp drying with a similar camera and moisture range at 4.4 points RMSE \citep{wang2024}. The meat and fish meal studies report smaller errors, below 1 point in \citet{kandpal2013}, but over much narrower moisture ranges, and the fish meal studies use the strong SWIR bands \citep{zhang2000,masoum2012}. Most of them split related samples at random, which matches our easier held-out-steps test. None of them reports how a model transfers to a new session or setup, which is where our errors grow.
+
+\subsection{What the results mean}
+
+\paragraph{The signal is there.} Within one material and setup, the weak 970~nm band carries enough information to estimate moisture well, even on a dark material where the band hides on the slope.
+
+\paragraph{Transfer is the hard part.} The setup barely changed between our sessions: the lamps were set up again, the white panel moved to the side and the layer was thicker. Yet the dip moved by more than the whole effect of the water. About 40~\% of that shift came from the white reference and 60~\% from the sample signal (Appendix~\ref{app:extra}), so we cannot point to one cause. A dryer will see larger changes than this: in temperature, in the material, and in the optics over time.
+
+\paragraph{The offset can be reduced.} Comparing with a dry image removes most of the offset. The shoulder curve only reduces it, but with both sessions in training it does about as well as the dry reference for PLS and SVR. In a dryer, the dried product at the outlet could serve as the dry reference.
+
+\paragraph{The band moves.} The water band sat a few nanometres apart in the two sessions (Section~\ref{sec:physics}), and temperature is known to shift it. This is why the models use the whole dip spectrum, and why a camera on a hot dryer would need training data taken at dryer temperature.
+
+\subsection{Which model?}
+
+We do not know enough to say. The models differ by less than about 1 point on held-out steps, which is within the variation between repeated runs. On held-out series PLS drops the least, while SVR and the neural network each fail on one series (Table~\ref{tab:results}). A plausible reason is that the flexible models learn details of our four series that do not carry over, but four series are too few to show this. How the ranking changes with many samples instead of two is an open question: the flexible models may well gain the most from more data.
+
+\subsection{Fit to the application}
+
+\paragraph{Héðinn's dryer.} The line-scan demo uses a belt only to show the method running live. The Eddy dryer has no belt: it is a tank in which rotors move the material slowly from one end to the other. Two uses seem realistic:
+\begin{itemize}
+    \item \textbf{Regulation:} three or four cameras along the dryer, each reading the material where it has a different moisture, as input to the dryer's control.
+    \item \textbf{A tool for understanding the process:} cameras used during testing to build a model of how the material dries, which can then regulate the dryer without cameras. The same data would show how the material changes between days and seasons, with the share of trimmings and faeces, and with its fat and protein content.
+\end{itemize}
+
+\paragraph{Consistency over accuracy.} A dryer needs to keep its output steady, so a consistent reading matters more than an exact one. A steady offset can be removed with a one-sample calibration at installation, which brought a session change down to 7.1 points in a side study (Appendix~\ref{app:extra}).
+
+\paragraph{The weak spot.} Finished meal leaves the dryer at about 8 to 10~\% moisture. That is where we have the fewest data and where the models read too wet, and the 20~\% wet/dry limit flips on errors of a few points.
+
+\subsection{Protein and fat}
+
+The fish meal studies also measured protein and fat \citep{zhang2000,masoum2012}, with spectra beyond our camera's range. The strongest bands of fat (C--H) lie near 1200 and 1730~nm, and of protein (N--H) near 1500 and 2050--2180~nm. Fat also has a weak band near 930~nm, inside our range, so fat might be partly visible with our camera; protein would most likely need a SWIR camera. Fat and protein also change the spectrum around the water band, so they may be part of why the samples differ.

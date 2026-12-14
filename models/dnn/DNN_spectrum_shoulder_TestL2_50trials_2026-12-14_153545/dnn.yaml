@@ -1,0 +1,45 @@
+run_name: DNN_spectrum_shoulder_TestL2_50trials
+start:
+  layers:
+  - 64
+  - 64
+  activation: relu
+  learning_rate: 0.001
+  batch_size: 32
+  dropout: 0.0
+search:
+  n_trials: 50
+  timeout_minutes: null
+  metric: rmse
+  space:
+    n_layers:
+      min: 1
+      max: 4
+    units:
+      min: 16
+      max: 256
+    activation:
+    - relu
+    - tanh
+    - gelu
+    learning_rate:
+      min: 0.0001
+      max: 0.01
+      log: true
+    batch_size:
+    - 16
+    - 32
+    - 64
+    dropout:
+      min: 0.0
+      max: 0.3
+training:
+  max_epochs: 500
+  patience: 20
+  loss: mse
+keep_models:
+  mode: best_n
+  scores:
+    mae: 3
+    rmse: 3
+    mae_rmse: 3

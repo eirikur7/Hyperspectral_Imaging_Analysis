@@ -1,0 +1,75 @@
+\section{Model details}
+\label{app:models}
+
+All models below are the versions trained for the held-out-steps test (all four series, some steps left out).
+
+\subsection{Dip line}
+
+On the dry-referenced dip at 969.6~nm the fitted line is $M = 21.1 + 3868\,d$. The slope is large only because the dip is small, about 0.012 at 66~\% moisture. The points bend at low moisture, where the dip barely moves, so a straight line reads the dry steps too wet (Fig.~\ref{fig:m_dipline}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{model_dipline}
+    \caption{Dip line: training images and the fitted straight line.}
+    \label{fig:m_dipline}
+\end{figure}
+
+\subsection{PLS}
+
+\begin{itemize}
+    \item \textbf{How it works:} PLS finds its components one at a time. Each is the weighted sum of the 22 bands whose score correlates most with moisture; its contribution is then removed from the data before the next is found. A linear regression on the component scores gives the moisture. Because every step is linear, the final model is one weight per band (Fig.~\ref{fig:m_pls}a).
+    \item \textbf{Choosing the size:} the cross-validation RMSE for 1 to 5 components was 8.2, 4.7, 4.3, 4.3 and 4.2 points. The rule keeps the fewest components within 10~\% of the best, so three were used (Fig.~\ref{fig:m_pls}b).
+    \item \textbf{What it learned:} positive weights at the centre of the water band (960--980~nm) and negative weights on its short-wavelength flank (940--955~nm). The model compares the depth of the band centre with its flank, rather than reading one band.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{model_pls}
+    \caption{PLS with a dry reference. (a) Weight of each band in the final three-component model. (b) Cross-validation error against the number of components; the chosen size is circled.}
+    \label{fig:m_pls}
+\end{figure}
+
+\subsection{SVR}
+
+\begin{itemize}
+    \item \textbf{How it works:} SVR fits a function that stays within $\pm\varepsilon$ of the training moistures wherever it can, and penalises points outside this tube with weight $C$. Only those points, the support vectors, define the model. The radial basis function kernel makes the function a sum of smooth bumps centred on the support vectors, each with a width set by $\gamma$.
+    \item \textbf{Grid:} $\gamma \in \{0.001, 0.003, 0.01, 0.03, 0.1\}$, $C \in \{1, 10, 100, 1000, 10^4\}$, $\varepsilon \in \{0.5, 1, 2, 4\}$ points, 100 combinations.
+    \item \textbf{Selection:} among settings within 10~\% of the best cross-validation error, the smallest $\gamma$, then the smallest $C$, then the largest $\varepsilon$, so the smoothest model that is still good. With a dry reference this gave $\gamma = 0.003$, $C = 10^4$ and $\varepsilon = 1$ point, with 94 support vectors (Fig.~\ref{fig:m_svr}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{model_svr}
+    \caption{SVR with a dry reference: cross-validation RMSE over $\gamma$ and $C$ at the chosen $\varepsilon$. The chosen setting is outlined.}
+    \label{fig:m_svr}
+\end{figure}
+
+\subsection{Neural network}
+
+\begin{itemize}
+    \item \textbf{Architecture:} fully connected layers, inputs and output scaled to zero mean and unit variance, trained on mean squared error with early stopping (patience 20, at most 500 epochs).
+    \item \textbf{Search space (Optuna, TPE sampler, 50 trials):} 1 to 4 hidden layers of 16 to 256 units; ReLU, tanh or GELU; learning rate $10^{-4}$ to $10^{-2}$; batch size 16, 32 or 64; dropout up to 0.3.
+    \item \textbf{Selection:} each trial is scored by cross-validation with one series per fold. The best trial is retrained on all training images for its mean best number of epochs. No random seeds were fixed; repeating a search changed the test error by about 0.6 points. Figure~\ref{fig:m_nn} shows one search.
+    \item \textbf{Chosen networks (held-out steps):} four hidden layers of 179 GELU units without a dry reference, and four of 162 GELU units with one.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth]{model_nn}
+    \caption{Neural network search without a dry reference. Each dot is one trained network; the line is the best so far. Errors are in scaled units.}
+    \label{fig:m_nn}
+\end{figure}
+
+\clearpage
+\section{Additional analyses}
+\label{app:extra}
+
+These side studies support choices in the main text but are not needed to follow it.
+
+\paragraph{Integration time and noise.} The noise of the white panel between neighbouring scan lines follows photon noise exactly: about 1~\% per pixel at 100 counts and 0.4~\% at 1000 counts. The sensor is linear up to about 1500 counts and reads about 1~\% too low at 2500 counts. The halogen lamps flicker at 100~Hz, which averages out at integration times of whole multiples of 10~ms. Carried through to the dip, the sensor adds at most 2 points of moisture noise to a single scan line from about 17~ms for the dark sample and 12~ms for the light one; the texture of the material itself adds about 2.2 and 1.2 points. Session 2 therefore used 20~ms for every image.
+
+\paragraph{Why the two sessions differ.} Between the sessions the white panel moved from above the sample to its side, the dish held about 20~g of material instead of 5~g, and the light on the panel at 970~nm was about 28~\% stronger. During the four hours of session 2 the panel signal also drifted up by about 11~\%; since moisture rose with time, this drift correlates 0.99 with moisture in D2 and L2. Swapping the white reference of one image with that of another shows that about 40~\% of the dip shift comes from the white reference and 60~\% from the sample signal. The panel and the sample were therefore lit differently, and the thicker layer, the band position or the temperature may also have changed the sample spectrum. We could not separate these causes.
+
+\paragraph{A live dip with one known sample.} We also fitted the absorbance $-\log_{10} R$ between 923 and 1001~nm as a quadratic baseline plus a Gaussian band centred near 967~nm (width 15~nm), and used the Gaussian's height as a single-number dip. With a straight line to moisture it transfers from the dark to the light sample of the same session with an RMSE of 6.5 points, against 8.3 for the dry-referenced dip, and it has the lowest noise per scan line (1.9 points). Between sessions every live dip fails without calibration (35 points or more), but shifting the line so that it is right on one known sample of the other material in the new session brings it to 7.1 points. A one-sample calibration at installation, as is usual for industrial NIR instruments, is therefore a realistic way to handle the setup offset without a dry reference.
+
+\paragraph{How many bands a sensor needs.} On D1 and L1, a straight line from the reflectance in a single band to moisture is off by at least 11 to 14 points RMSE in the best band, and the best ratio of two bands by 8.6 to 14 points. The dip depth from three bands (930, 970 and 1000~nm) brings this to 6.4 and 4.6 points per sample (fitted and scored on the same images, so optimistic). A simple filter camera would need at least three bands around the water band.

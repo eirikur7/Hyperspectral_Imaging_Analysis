@@ -22,8 +22,8 @@ RUN_1 = ["D1", "L1"]
 RUN_2 = ["D2", "L2"]
 
 # Split 3, never-seen sample (as models/experiments.py train_D1_D2_L2): train on three samples (validation steps as
-# above), test on all of the fourth
-TEST_SAMPLE = "L1"
+# above), test on all of the fourth. One csv per left-out sample, named after the three it trains on.
+SAMPLES = ["D1", "L1", "D2", "L2"]
 
 # Always in every csv (the network config chooses which columns are inputs and output)
 INFO_COLUMNS = ["image", "series", "step"]
@@ -73,8 +73,8 @@ def split_by_run(series, step):
     return "train"
 
 
-def split_by_test_sample(series, step):
-    if series == TEST_SAMPLE:
+def split_by_test_sample(series, step, test_sample):
+    if series == test_sample:
         return "test"
     if step in VALIDATION_STEPS.get(series, []):
         return "validation"
@@ -100,5 +100,8 @@ write_dataset("shoulder_dip_split_steps.csv", ["shoulder_dip"], split_by_steps, 
 write_dataset("shoulder_dip_split_run.csv", ["shoulder_dip"], split_by_run, shoulder_table)
 write_dataset("shoulder_spectrum_split_steps.csv", SHOULDER_SPECTRUM, split_by_steps, shoulder_table)
 write_dataset("shoulder_spectrum_split_run.csv", SHOULDER_SPECTRUM, split_by_run, shoulder_table)
-write_dataset("dip_spectrum_train_D1_D2_L2.csv", DIP_SPECTRUM, split_by_test_sample)
-write_dataset("shoulder_spectrum_train_D1_D2_L2.csv", SHOULDER_SPECTRUM, split_by_test_sample, shoulder_table)
+for test_sample in SAMPLES:
+    train_name = "train_" + "_".join(sample for sample in SAMPLES if sample != test_sample)
+    split = lambda series, step: split_by_test_sample(series, step, test_sample)
+    write_dataset(f"dip_spectrum_{train_name}.csv", DIP_SPECTRUM, split)
+    write_dataset(f"shoulder_spectrum_{train_name}.csv", SHOULDER_SPECTRUM, split, shoulder_table)

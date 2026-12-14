@@ -2,6 +2,7 @@
 data/images_raw/
 
 other/
+report/
 
 # Output of the scratch scripts in archive/testing/
 archive/testing/*/results/

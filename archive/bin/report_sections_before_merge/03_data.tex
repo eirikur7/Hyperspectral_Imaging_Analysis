@@ -1,0 +1,68 @@
+\section{Data}
+\label{sec:data}
+
+\subsection{Samples and setup}
+
+\begin{itemize}
+    \item \textbf{Material:} dried salmon sludge from Héðinn, in three visibly different samples: dark (D), light (L) and coarse with larger particles (B).
+    \item \textbf{Camera:} Specim IQ, a handheld push-broom hyperspectral camera with 204 bands from 397 to 1004~nm, $512\times512$ pixels and a 12-bit sensor \citep{behmann2018}.
+    \item \textbf{Setup:} camera 50~cm above the sample, two halogen lamps at about 45°, a dark background, and a white reference panel in every image (Fig.~\ref{fig:setup}).
+\end{itemize}
+
+\begin{figure}[htb]
+    \centering
+    \begin{subfigure}[b]{0.36\textwidth}
+        \includegraphics[width=\textwidth]{setup_photo}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.36\textwidth}
+        \includegraphics[width=\textwidth]{setup_sketch}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.24\textwidth}
+        \includegraphics[width=\textwidth]{wetting_cycle}
+    \end{subfigure}
+    \caption{Lab setup (left), sketch of the geometry (middle) and the wetting cycle repeated at every step (right).}
+    \label{fig:setup}
+\end{figure}
+
+\subsection{Hydration series and ground truth}
+
+Each series starts from dry material in a dish. At every step we:
+\begin{enumerate}
+    \item added a weighed amount of water and mixed it in,
+    \item sealed the dish for about 10 minutes so the water could spread,
+    \item flattened the surface, weighed the dish and took one or more images.
+\end{enumerate}
+The moisture on a wet basis follows from the weights:
+\begin{equation}
+    M = 1 - \frac{0.94\, m_0}{m - m_\mathrm{dish}},
+    \label{eq:moisture}
+\end{equation}
+where $m_0$ is the mass of dry material, $m$ the weighed mass and $m_\mathrm{dish}$ the dish tare. The factor 0.94 assumes the dry material holds 6~\% water. We did not measure this, and it is the main uncertainty in the ground truth (Section~\ref{sec:trust}).
+
+\begin{table}[htb]
+    \centering
+    \caption{The five hydration series, 176 usable images in total. B1 absorbed water poorly and some water pooled at its last step, so it is used only as an unseen material (Section~\ref{sec:observations}).}
+    \label{tab:data}
+    \begin{tabular}{llccc}
+        \toprule
+        Series & Sample & Session & Steps & Moisture (\%) \\
+        \midrule
+        D1 & Dark   & 1 & 12 & 6 to 66 \\
+        L1 & Light  & 1 & 14 & 6 to 72 \\
+        D2 & Dark   & 2 & 21 & 6 to 67 \\
+        L2 & Light  & 2 & 22 & 6 to 69 \\
+        B1 & Coarse & 2 & 8  & 6 to 73 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Two lab sessions}
+
+The images come from two sessions six days apart (Table~\ref{tab:data}). We tried to keep the setup the same, but a few things changed:
+\begin{itemize}
+    \item \textbf{Lamps:} set up again, so not in exactly the same position.
+    \item \textbf{White panel:} above the sample in session 1, beside it in session 2. We judged the side position better and kept it.
+    \item \textbf{Sample layer:} about 5~g of material in session 1 and 20~g in session 2, a thicker layer.
+    \item \textbf{Integration time:} 2 to 60~ms in session 1, fixed at 20~ms in session 2 after a noise study (Appendix~\ref{app:extra}).
+\end{itemize}
+These changes look small, but they shifted the water band by more than the whole effect of the water (Section~\ref{sec:dip}). Handling this shift is the main difficulty of the project.

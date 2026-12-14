@@ -1,0 +1,23 @@
+\section{How far to trust the numbers}
+\label{sec:trust}
+
+Errors of 2 to 3 points look very good. We think they are optimistic, for the following reasons.
+
+\paragraph{Held-out steps is an easy test.} The neighbouring steps of the same series are in the training data, measured minutes apart with the same sample, light and panel. The model only has to fill in between near-identical conditions. Most studies in Section~\ref{sec:intro} split their data this way, which is one reason their errors are small too.
+
+\paragraph{The best model on held-out steps may be overfitting.} The neural network has the lowest error on held-out steps (2.0) but loses the most on held-out series (6.7). Its settings were picked from 50 candidates, all scored on the same four series. Repeating the same search changed its test error by about 0.6 points, so differences below about 1 point between models are not meaningful.
+
+\paragraph{The data base is small.} Two samples from one batch, two lab sessions and about 170 images. The held-out-series averages rest on only four tests. We have not tested material from other batches, days or seasons.
+
+\paragraph{The ground truth is uncertain.} All moistures assume the dry material held 6~\% water, which we never measured. If it held 5 to 8~\%, every true value shifts by up to 2 points when dry and about 1 point at 50~\% moisture.
+
+\paragraph{The lab is not a dryer.} Room temperature, a still, flat sample, the same dish, and fixed lamps. A dryer is hot, the material moves, and the light and viewing angle are different.
+
+\subsection{Failures}
+
+\begin{itemize}
+    \item \textbf{A new session without a dry reference:} 26 points with PLS trained on session 1 only.
+    \item \textbf{Some held-out series:} SVR on L1 (10.4 points) and the neural network on D1 (8.7 points) without a dry reference.
+    \item \textbf{The dry end and the 20~\% limit:} the driest step is often read too wet, and line-by-line scatter flips the wet/dry decision near 20~\% (Section~\ref{sec:results}).
+    \item \textbf{Other materials:} a coarser sample and a banana are badly misread (Section~\ref{sec:observations}).
+\end{itemize}

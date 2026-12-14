@@ -1,0 +1,68 @@
+\section{Measuring the water band}
+\label{sec:dip}
+
+Turning an image into a number that tracks water is the core of the project. This section goes from the raw image to the \emph{dip spectrum} that all models use.
+
+\subsection{Step 1: calibration to reflectance}
+
+Each image is converted to reflectance per band,
+\begin{equation}
+    R = \frac{I - I_\mathrm{dark}}{W - I_\mathrm{dark}},
+\end{equation}
+where $I$ is the raw signal, $I_\mathrm{dark}$ the camera's dark reference and $W$ the mean signal in a hand-drawn box on the white panel. Our reflectance matches the camera's own reflectance output to within about 0.5~\%. The spectrum of an image is the mean over a hand-drawn circle on the sample, leaving out saturated pixels. On long exposures the white panel saturates between about 700 and 920~nm, but the 930 to 1000~nm range used by the models never does.
+
+\subsection{Step 2: the dip below a straight line}
+
+As shown in Section~\ref{sec:physics}, a straight line $\ell(\lambda)$ between 930 and 1000~nm removes the slope, and the dip depth is
+\begin{equation}
+    d(\lambda) = 1 - \frac{R(\lambda)}{\ell(\lambda)}.
+\end{equation}
+Within each series this dip grows steadily with moisture. \textbf{Across series it fails} (Fig.~\ref{fig:dipmethods}a). Going from dry to wet changes the dip by about 0.03, but all of session 2 sits about 0.05 lower than session 1, more than the whole effect of the water. The dark and light samples also differ by about 0.01. One calibration line cannot serve all series, so we tried two ways to remove the offset.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{dip_methods}
+    \caption{Dip at 970~nm against true moisture, mean per step, for the three ways of measuring it. (a) The straight-line dip is shifted between the sessions (orange: session 1, blue: session 2) by more than the whole moisture effect. (b) Measured against each series' own dry image, all series start at zero and rise together. (c) The shoulder curve needs no dry image and lowers the offset, but does not remove it.}
+    \label{fig:dipmethods}
+\end{figure}
+
+\subsection{Step 3: two ways to remove the offset}
+
+\paragraph{Fix A: compare with a dry image (dry reference).} Each spectrum is compared with the dry image of the same series as an absorbance difference,
+\begin{equation}
+    A(\lambda) = -\log_{10}\frac{R(\lambda)}{R_\mathrm{dry}(\lambda)},
+\end{equation}
+and the straight line between 930 and 1000~nm is removed from $A$. This measures how much more light is absorbed now than when the same material was dry, so everything the two images share cancels: the colour of the material, the lamps and the panel (Fig.~\ref{fig:dipconstruction}a). The series then line up (Fig.~\ref{fig:dipmethods}b). The drawback is that it needs a dry image of exactly this material under the same conditions.
+
+\paragraph{Fix B: compare with a fitted curve (shoulder curve).} A third-order polynomial $c(\lambda)$ is fitted to the reflectance on both sides of the water band, 850 to 950~nm and 995 to 1000~nm, where water absorbs little. The curve estimates what the spectrum would look like without the band, and the dip is
+\begin{equation}
+    d(\lambda) = 1 - \frac{R(\lambda)}{c(\lambda)}
+\end{equation}
+(Fig.~\ref{fig:dipconstruction}b). The curve follows the bend of the spectrum better than a straight line, and it needs only the current image, so it can run live. It lowers the session offset but does not remove it (Fig.~\ref{fig:dipmethods}c), so models trained on it need both sessions in their training data. Table~\ref{tab:dips} compares the two.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{dip_construction}
+    \caption{How each dip is made, dark sample D2. (a) The wet spectrum is compared with the dry image of the same sample; the inset shows the resulting dip spectrum. (b) A curve fitted on the shaded shoulders of the band estimates the spectrum without water; the blue area is the dip.}
+    \label{fig:dipconstruction}
+\end{figure}
+
+\begin{table}[htb]
+    \centering
+    \caption{The two ways of measuring the dip.}
+    \label{tab:dips}
+    \begin{tabular}{lp{0.36\textwidth}p{0.36\textwidth}}
+        \toprule
+        & Fix A: dry reference & Fix B: shoulder curve \\
+        \midrule
+        Needs            & a dry image of the same material & only the current image \\
+        Session offset   & removed                          & reduced, not removed \\
+        Usable images    & 168                              & 131 (shots saturated on the shoulders are dropped) \\
+        In a dryer       & needs a dry reading of the product & can run live \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Step 4: the dip spectrum}
+
+With either fix, the model input is the dip at the 22 camera bands from 933 to 997~nm, which we call the \textbf{dip spectrum}. We use the whole spectrum rather than the single value at 970~nm because the band moves and changes shape between samples and sessions (Fig.~\ref{fig:waterband}); the models can learn which parts of the band carry the water signal.

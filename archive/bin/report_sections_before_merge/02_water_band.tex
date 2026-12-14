@@ -1,0 +1,33 @@
+\section{How water shows up at 970~nm}
+\label{sec:physics}
+
+This section explains the physics that the rest of the report builds on.
+
+\paragraph{Water absorbs at fixed wavelengths.} The O--H bond in water vibrates, and it absorbs light at its vibration frequency and at overtones of it \citep{curcio1951}. In the near infrared this gives bands near 1940, 1450, 1200, 970 and 760~nm. Each higher overtone is much weaker than the one before. The strong bands at 1450 and 1940~nm need a SWIR camera; the silicon sensor of our camera reaches only the weak band at 970~nm.
+
+\paragraph{Light passes through the material before it comes back.} Light from the lamp does not simply bounce off the surface of a powder. It enters the material, scatters between the particles, and part of it comes back out to the camera (Fig.~\ref{fig:light}). On the way it passes the water held in and between the particles, and each pass removes a little light at 970~nm. The wetter the material, the more water the light meets, and the deeper the dip in the reflected spectrum. Water also changes how the particles scatter light, so wet material looks darker at all wavelengths \citep{okawa2022}; the moisture changes the whole spectrum, not only the band.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=0.62\textwidth]{light_path}
+    \caption{Simplified picture of diffuse reflection. Light enters the material, scatters between particles and leaves towards the camera. Water around the particles absorbs a small part of the light at 970~nm on every pass.}
+    \label{fig:light}
+\end{figure}
+
+\paragraph{The dip is small and sits on a slope.} For our material the reflectance rises by 60 to 75~\% between 900 and 1000~nm, while the water dip is only a few percent deep (Fig.~\ref{fig:rawdip}a). A simple ratio of two bands, such as $R_{900}/R_{970}$, therefore follows the slope rather than the water; it had no skill on our material (correlation with moisture about $-0.1$). Drawing a straight line between 930 and 1000~nm and measuring how far the spectrum falls below it makes the dip visible (Fig.~\ref{fig:rawdip}b). Section~\ref{sec:dip} builds on this.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{raw_dip}
+    \caption{The hidden dip, dark sample D1. (a) Raw spectra at 6 and 50~\% moisture, with the straight line between 930 and 1000~nm (dashed). (b) How far each spectrum falls below its line. The water band is the blue region around 970~nm.}
+    \label{fig:rawdip}
+\end{figure}
+
+\paragraph{The band is not fixed at 970~nm.} The exact position and shape of the band depend on how strongly the water molecules are bound to each other and to the material. Temperature is a known cause, since the hydrogen bonds between water molecules weaken as it warms \citep{masoum2012}; this moves the band towards shorter wavelengths. We see the band move in our own data. A fitted band centre lies at about 972 to 977~nm in the first lab session and about 967~nm in the second, and the dark and light samples have differently shaped dips (Fig.~\ref{fig:waterband}). This is why our models use the whole range from 933 to 997~nm instead of a single wavelength. It also matters for a real dryer, where the material is much hotter than in our lab.
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{water_band}
+    \caption{Spectra divided by the straight line, one line per moisture step. (a) Dark sample, session 1. (b) Light sample, session 2. In both the spectrum sinks around 970~nm (dotted) as water is added, but the shape and position of the dip differ.}
+    \label{fig:waterband}
+\end{figure}

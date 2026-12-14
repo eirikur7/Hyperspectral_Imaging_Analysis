@@ -1,0 +1,43 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Problem}
+
+Salmon farming produces large amounts of sludge, mostly salmon faeces. Héðinn's Eddy dryer dries this sludge into fish meal, a powder that can be sold \citep{hedinn_eddy}. The dryer controls its temperature but does not measure how wet the product is, and product that leaves too wet can go mouldy. A sensor that reads the moisture of the material inside the dryer would let it regulate itself.
+
+\subsection{Idea and goals}
+
+Water absorbs near-infrared light at a few fixed wavelengths (Section~\ref{sec:physics}). The strong bands lie beyond 1400~nm and need an expensive short-wave infrared (SWIR) camera. A cheaper silicon camera only sees up to about 1000~nm, where water has one weak band near 970~nm. \textbf{Our idea is to use that weak band}: image the material with a Specim IQ hyperspectral camera, measure how deep the 970~nm band is, and turn that into a moisture estimate (Fig.~\ref{fig:goal}).
+
+We set two goals at the start:
+\begin{itemize}
+    \item \textbf{Wet or dry:} tell material above 20~\% moisture from material below it.
+    \item \textbf{Moisture:} estimate the moisture to within 10 percentage points on average. This is a feasibility target for a small lab study, not an industrial specification.
+\end{itemize}
+
+\begin{figure}[htb]
+    \centering
+    \includegraphics[width=\textwidth]{moisture_maps}
+    \caption{One sample at increasing moisture. Top: colour images taken from the hyperspectral cube. Bottom: per-pixel strength of the 970~nm water band, from purple (dry) to yellow (wet). The band is invisible to the eye but clearly measurable.}
+    \label{fig:goal}
+\end{figure}
+
+\subsection{Prior work}
+
+\begin{itemize}
+    \item \textbf{Fish meal, point spectrometers.} Moisture, protein and fat in fish meal are routinely measured by near-infrared spectroscopy. \citet{zhang2000} and \citet{masoum2012} predicted these from spectra above 1000~nm with linear models and PLS. Both use the strong SWIR bands and finished meal, which varies little in moisture.
+    \item \textbf{Meat, hyperspectral cameras at 400--1000~nm.} \citet{kandpal2013} mapped moisture in cooked chicken with PLS and found water-related features at 760 and 970~nm, over a narrow range (66--73~\%). \citet{kamruzzaman2016} predicted moisture in red meat and reduced the model to ten wavelengths that could run online.
+    \item \textbf{Closest to ours.} \citet{wang2024} tracked moisture in shrimp during drying with a camera covering the same 400--1000~nm range and a similar moisture range (16--73~\%). Their best model reached 4.4 points RMSE.
+\end{itemize}
+In industry the options are point NIR probes, SWIR line scanners and the oven test, which is accurate but takes hours. We found no public dataset of hyperspectral images of fish meal or sludge with moisture labels, so all data here is our own.
+
+\subsection{How this project differs}
+
+\begin{enumerate}
+    \item \textbf{Only the weak band.} The camera stops at 1004~nm, so only the 970~nm band is available.
+    \item \textbf{A dark material on a steep slope.} The spectrum rises steeply towards 1000~nm and hides the band (Section~\ref{sec:physics}).
+    \item \textbf{A wide range.} Our moisture runs from 6 to 73~\%, from dry meal to wet sludge.
+    \item \textbf{Harder tests.} We test on whole series left out of training and on a second lab session, not only on random splits. We also report the realistic case where no dry image of the material is available.
+\end{enumerate}
+
+\paragraph{Software.} Python with NumPy and pandas, scikit-learn \citep{pedregosa2011} for PLS and SVR, and TensorFlow with Optuna \citep{akiba2019} for the neural network. The code is public \citep{repo}.

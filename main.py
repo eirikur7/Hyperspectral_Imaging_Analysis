@@ -39,14 +39,14 @@ MODELS = [
      "shoulder": "svr/svr_shoulder_train_D1_L1_D2_L2.json", "dry_reference": "svr/svr_train_D1_L1_D2_L2.json"},
     {"label": "Neural net · held-out steps", "trained_on": "D1, L1, D2, L2", "colour": "#7cfc9a", "show": True,
      "shoulder": DNN.format("DNN_fitted_dip_depth_50trials_2026-12-10_141115", "trial_24"),
-     "dry_reference": DNN.format("DNN_dip_depth_50trials_2026-12-09_170526", "trial_23")},
+     "dry_reference": DNN.format("DNN_dip_depth_50trials_2026-12-09_170526", "trial_50")},
     {"label": "PLS · never saw L1", "trained_on": "D1, D2, L2", "colour": "#f4d35e",
      "shoulder": "pls/pls_shoulder_train_D1_D2_L2.json", "dry_reference": "pls/pls_train_D1_D2_L2.json"},
     {"label": "SVR · never saw L1", "trained_on": "D1, D2, L2", "colour": "#ee6c4d",
      "shoulder": "svr/svr_shoulder_train_D1_D2_L2.json", "dry_reference": "svr/svr_train_D1_D2_L2.json"},
     {"label": "Neural net · never saw L1", "trained_on": "D1, D2, L2", "colour": "#ff99c8",
-     "shoulder": DNN.format("DNN_spectrum_shoulder_TestL1_50trials_2026-12-10_161556", "trial_35"),
-     "dry_reference": DNN.format("DNN_spectrum_dip_depth_TestL1_50trials_2026-12-10_153510", "trial_14")},
+     "shoulder": DNN.format("DNN_spectrum_shoulder_TestL1_50trials_2026-12-10_161556", "trial_39"),
+     "dry_reference": DNN.format("DNN_spectrum_dip_depth_TestL1_50trials_2026-12-10_153510", "trial_47")},
 ]
 
 
